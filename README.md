@@ -9,7 +9,7 @@
 
 | 本番モード（ダークモード譜面） | 練習モード（A-Bリピート・待機機能） |
 | :---: | :---: |
-| ![Ranked Mode Dark](<img width="2992" height="1748" alt="20261214_piano2" src="https://github.com/user-attachments/assets/ca413868-0c2c-43e0-93f3-e17dc0609af9" />) | ![Practice Mode Light](<img width="2992" height="1815" alt="20261214_piano1" src="https://github.com/user-attachments/assets/d0056ffc-5692-49ee-8e35-8763f1b59d98" />)|
+| ![Ranked Mode Dark]<img width="2992" height="1748" alt="20261214_piano2" src="https://github.com/user-attachments/assets/ca413868-0c2c-43e0-93f3-e17dc0609af9" /> | ![Practice Mode Light]<img width="2992" height="1815" alt="20261214_piano1" src="https://github.com/user-attachments/assets/d0056ffc-5692-49ee-8e35-8763f1b59d98" />|
 
 ---
 
