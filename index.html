@@ -790,6 +790,14 @@
             </div>
             <input type="checkbox" id="showDemoSongsChk" checked>
           </div>
+          <!-- 鍵盤＆PCショートカット設定 -->
+          <div class="setting-row">
+            <div class="setting-info">
+              <h4 id="shortcutTitle">鍵盤・PCショートカット操作</h4>
+              <p id="shortcutDesc">ピアノ：[ペダル+右端C8]で開始/停止、[ペダル+左端A0×2回]でリセット ／ PC：[Enter]で開始/停止、[BackSpace]でリセット</p>
+            </div>
+            <input type="checkbox" id="enableShortcutsChk" checked>
+          </div>
         </div>
       </div>
     </div>
@@ -890,6 +898,7 @@
     const invertScoreChk = document.getElementById('invertScoreChk');
     const pedalJudgeChk = document.getElementById('pedalJudgeChk');
     const showDemoSongsChk = document.getElementById('showDemoSongsChk');
+    const enableShortcutsChk = document.getElementById('enableShortcutsChk');
     const guideSoundChk = document.getElementById('guideSoundChk');
     const myKeySoundChk = document.getElementById('myKeySoundChk');
     const noteNameChk = document.getElementById('noteNameChk');
@@ -1079,55 +1088,63 @@
         helpBody.innerHTML = isEn ? `
           <div style="display:flex; flex-direction:column; gap:14px;">
             <div>
-              <h4 style="color:#ffbe0b; margin-bottom:4px;">1. Quick Start</h4>
-              <p style="color:#cbd5e1;">Click <strong>"+ Add MIDI"</strong> at the top-left to load any Standard MIDI file (.mid). Your loaded songs are saved automatically in your browser.</p>
+              <h4 style="color:#ffbe0b; margin-bottom:4px;">1. Quick Start & Recommended Environment</h4>
+              <p style="color:#cbd5e1;">Select one of the <strong>3 built-in demo songs</strong> or click <strong>"+ Add MIDI"</strong> at the top-left to load any <code>.mid</code> file. Loaded songs are saved automatically in your browser.</p>
+              <p style="color:#94a3b8; font-size:12px; margin-top:4px;">* <strong>Recommended:</strong> PC (Windows / Mac) with Google Chrome or Microsoft Edge. On iPad / tablets / smartphones, Web MIDI connections and some controls may not be supported depending on browser restrictions.</p>
             </div>
             <div>
-              <h4 style="color:#38bdf8; margin-bottom:4px;">2. Controls (MIDI Keyboard & PC Keyboard)</h4>
+              <h4 style="color:#38bdf8; margin-bottom:4px;">2. Controls & Shortcuts</h4>
               <ul style="padding-left:18px; color:#cbd5e1;">
-                <li><strong>Digital Piano (Web MIDI):</strong> Connect via USB/Bluetooth and click the top-right status pill (Chrome / Edge recommended).</li>
-                <li><strong>PC Keyboard (2-Row Layout):</strong> Lower keys <code>Z–M</code> (C3–B3), Upper keys <code>Q–P</code> (C4–E5).</li>
-                <li><strong>Octave Shift:</strong> Press <code>←</code> / <code>→</code> arrow keys to shift the PC keyboard range up or down.</li>
-                <li><strong>Sustain Pedal:</strong> Press and hold <code>Space</code> bar (or your MIDI sustain pedal) during green pedal bars, and release at the end circle.</li>
+                <li><strong>Digital Piano (Web MIDI):</strong> Connect via USB/Bluetooth and click the top-right status pill.</li>
+                <li><strong>PC Keyboard (2-Row Layout):</strong> Lower keys <code>Z–M</code> (C3–B3), Upper keys <code>Q–P</code> (C4–E5), <code>←</code>/<code>→</code> to shift octaves.</li>
+                <li><strong>Sustain Pedal:</strong> Hold <code>Space</code> bar (or MIDI sustain pedal) during green pedal bars and release at the end circle.</li>
+                <li><strong>Quick Shortcuts (Can be toggled in ⚙ Settings):</strong><br>
+                  • <strong>Piano:</strong> <code>Pedal + Rightmost Key (C8)</code> to Start/Pause, <code>Pedal + Leftmost Key (A0) ×2</code> to Reset.<br>
+                  • <strong>PC:</strong> <code>Enter</code> to Start/Pause, <code>Backspace</code> to Reset.
+                </li>
               </ul>
             </div>
             <div>
               <h4 style="color:#fb923c; margin-bottom:4px;">3. Ranked Mode vs. Practice Mode</h4>
               <ul style="padding-left:18px; color:#cbd5e1;">
-                <li><strong>Ranked Mode:</strong> Standard playthrough from start to finish. Clear the 75% Soul Gauge line to pass and save your score &amp; growth graph.</li>
-                <li><strong>Practice Mode:</strong> Unlocks seek bar, <code>↺ 5s</code> / <code>↻ 5s</code> skip, hold rewind/fast-forward, <strong>A-B Loop</strong>, speed control (0.5x–1.5x), and <strong>Wait Mode</strong> (pauses until you press the right key).</li>
+                <li><strong>Ranked Mode:</strong> Full playthrough from start to finish. Clear the 75% Soul Gauge line to save your rank, growth graph, and export a <strong>Result Card Image (PNG)</strong>.</li>
+                <li><strong>Practice Mode:</strong> Unlocks seek bar, <code>±5s</code> skip, hold rewind/fast-forward, <strong>A-B Loop</strong>, speed control (0.5x–1.5x), and <strong>Wait Mode</strong> (pauses until you press the right key).</li>
               </ul>
             </div>
             <div>
               <h4 style="color:#4ade80; margin-bottom:4px;">4. Useful Options (⚙ Settings)</h4>
-              <p style="color:#cbd5e1;">Customize Dark Mode score, Treble/Bass single-staff view, note shapes, Right/Left hand solo practice, chord simplification assists, and timing offset (ms).</p>
+              <p style="color:#cbd5e1;">Customize Dark Mode score, Treble/Bass single-staff view, Right/Left hand solo practice, chord simplification assists, hide demo songs from the list, toggle PC key labels, and timing offset (ms).</p>
             </div>
           </div>
         ` : `
           <div style="display:flex; flex-direction:column; gap:14px;">
             <div>
-              <h4 style="color:#ffbe0b; margin-bottom:4px;">1. 基本の遊び方</h4>
-              <p style="color:#cbd5e1;">左上の <strong>「+ MIDI追加」</strong> からお手持ちのMIDIファイル（.mid）を読み込んでください。一度追加した曲はブラウザ内に自動保存され、次回からプルダウンですぐに選べます。</p>
+              <h4 style="color:#ffbe0b; margin-bottom:4px;">1. 基本の遊び方 ＆ 推奨環境</h4>
+              <p style="color:#cbd5e1;">プルダウンから<strong>内蔵デモ曲3曲</strong>を選ぶか、左上の <strong>「+ MIDI追加」</strong> からお手持ちのMIDIファイル（.mid）を読み込んでください。追加した曲はブラウザ内に自動保存されます。</p>
+              <p style="color:#fca5a5; font-size:12px; margin-top:4px;">※ <strong>推奨環境：</strong>PC（Windows / Mac）の Google Chrome または Microsoft Edge。iPad・タブレット・スマートフォンではブラウザの仕様上、電子ピアノ（Web MIDI）接続や一部操作が正常に動作しない場合があります。</p>
             </div>
             <div>
-              <h4 style="color:#38bdf8; margin-bottom:4px;">2. 操作方法（電子ピアノ ＆ PCキーボード）</h4>
+              <h4 style="color:#38bdf8; margin-bottom:4px;">2. 操作方法 ＆ ショートカット</h4>
               <ul style="padding-left:18px; color:#cbd5e1;">
-                <li><strong>電子ピアノ（Web MIDI接続）：</strong> USBまたはBluetoothで接続し、右上の「未接続」バッジ（または設定内の「デバイスを再検索」）をクリックしてください（Chrome / Edge推奨）。</li>
-                <li><strong>PCキーボード（2段配列）：</strong> 下段 <code>Z〜M</code>（低いド〜シ）、上段 <code>Q〜P</code>（真ん中のド〜高いミ）で演奏できます。</li>
-                <li><strong>オクターブ移動：</strong> キーボードの <code>←</code> <code>→</code> 矢印キーで、PCキーの音域を左右にシフトできます。</li>
-                <li><strong>サステインペダル：</strong> 緑色のペダルバーに合わせて <code>Space</code> キー（または電子ピアノのペダル）を踏み、バーの終端の丸で離します。</li>
+                <li><strong>電子ピアノ（Web MIDI接続）：</strong> USBまたはBluetoothで接続し、右上の「未接続」バッジ（または設定内の「デバイスを再検索」）をクリックしてください。</li>
+                <li><strong>PCキーボード（2段配列）：</strong> 下段 <code>Z〜M</code>（低いド〜シ）、上段 <code>Q〜P</code>（真ん中のド〜高いミ）、<code>←</code> <code>→</code> キーでオクターブ移動ができます。</li>
+                <li><strong>サステインペダル：</strong> 緑色のペダルバーに合わせて <code>Space</code> キー（または電子ピアノのペダル）を踏み、終端の丸で離します。</li>
+                <li><strong>便利なショートカット操作（⚙ 設定でON/OFF可能）：</strong><br>
+                  ・<strong>電子ピアノ：</strong> <code>ペダル + 右端(C8)</code> で開始/一時停止、<code>ペダル + 左端(A0)を2回</code> でリセット<br>
+                  ・<strong>PCキー：</strong> <code>Enter</code> で開始/一時停止、<code>BackSpace</code> でリセット
+                </li>
               </ul>
             </div>
             <div>
               <h4 style="color:#fb923c; margin-bottom:4px;">3. 本番モードと練習モードの違い</h4>
               <ul style="padding-left:18px; color:#cbd5e1;">
-                <li><strong>本番モード：</strong> 最初から最後まで通して演奏し、魂ゲージ75%以上でノルマクリア！スコアや成長グラフが自動記録されます。</li>
+                <li><strong>本番モード：</strong> 最初から最後まで通して演奏し、魂ゲージ75%以上でノルマクリア！ランク・成長グラフの記録や、SNSシェア用の<strong>リザルト画像（PNG）保存</strong>ができます。</li>
                 <li><strong>練習モード：</strong> シークバー、<code>↺ 5s</code> / <code>↻ 5s</code> スキップ、長押し巻戻・早送、<strong>A-Bリピート</strong>、速度変更（0.5x〜1.5x）、<strong>待機モード</strong>（正しい鍵盤を押すまで一時停止）が使えます。</li>
               </ul>
             </div>
             <div>
               <h4 style="color:#4ade80; margin-bottom:4px;">4. 便利なカスタマイズ（⚙ 設定）</h4>
-              <p style="color:#cbd5e1;">ダークモード譜面（白黒反転）、ト音/ヘ音のみの1段表示、右手・左手の片手練習、単音アシスト、ガイド予告時間、判定タイミング調整（ms）などを自由に設定できます。</p>
+              <p style="color:#cbd5e1;">ダークモード譜面（白黒反転）、ト音/ヘ音のみの1段表示、片手練習、単音アシスト、デモ曲の非表示設定、鍵盤上のPCキー表記ON/OFF、判定タイミング調整（ms）などを自由に設定できます。</p>
             </div>
           </div>
         `;
@@ -1182,6 +1199,7 @@
         pedalJudge: pedalJudgeChk.checked,
         showDemoSongs: showDemoSongsChk.checked,
         showDemoSongs: showDemoSongsChk ? showDemoSongsChk.checked : true,
+ 　　   enableShortcuts: enableShortcutsChk ? enableShortcutsChk.checked : true,
         guideSound: guideSoundChk.checked,
         myKeySound: myKeySoundChk.checked,
         noteName: noteNameChk.checked,
@@ -1230,6 +1248,7 @@
         if (p.pedalJudge !== undefined) pedalJudgeChk.checked = Boolean(p.pedalJudge);
         if (p.showDemoSongs !== undefined) showDemoSongsChk.checked = Boolean(p.showDemoSongs);
         if (p.showDemoSongs !== undefined && showDemoSongsChk) showDemoSongsChk.checked = Boolean(p.showDemoSongs);
+    　　if (p.enableShortcuts !== undefined && enableShortcutsChk) enableShortcutsChk.checked = Boolean(p.enableShortcuts);
         if (p.guideSound !== undefined) guideSoundChk.checked = Boolean(p.guideSound);
         if (p.myKeySound !== undefined) myKeySoundChk.checked = Boolean(p.myKeySound);
         if (p.noteName !== undefined) noteNameChk.checked = Boolean(p.noteName);
@@ -2456,6 +2475,28 @@
     const activePcCodeToMidi = new Map();
 
     window.addEventListener('keydown', (e) => {
+      // 入力欄（オフセット数値など）にフォーカスがあるときはショートカットを無効化
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+      if (enableShortcutsChk && enableShortcutsChk.checked && !e.repeat) {
+        const isPractice = (modeSelect.value === 'practice');
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (!isPlaying) {
+            playBtn.click();
+          } else if (isPractice) {
+            pauseBtn.click();
+          }
+          return;
+        }
+        if (e.key === 'Backspace') {
+          e.preventDefault();
+          stopBtn.click();
+          return;
+        }
+      }
+
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
 
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
@@ -2546,6 +2587,41 @@
     }
 
     function onNotePressed(midi) {
+      if (handlePianoKeyShortcut(midi)) return;
+
+    let lastLeftEdgeTapTime = 0;
+
+    function handlePianoKeyShortcut(midi) {
+      if (!enableShortcutsChk || !enableShortcutsChk.checked) return false;
+      if (!isPedalDown) return false; // ペダル（またはSpaceキー）を押しているときのみ有効
+
+      const isPractice = (modeSelect.value === 'practice');
+      const now = performance.now();
+
+      // 右端の鍵盤 (C8 = MIDI 108) + ペダル：スタート / 一時停止（本番モード演奏中は停止無効）
+      if (midi === 108) {
+        if (!isPlaying) {
+          playBtn.click();
+        } else if (isPractice) {
+          pauseBtn.click();
+        }
+        return true;
+      }
+
+      // 左端の鍵盤 (A0 = MIDI 21) + ペダルを2回連続（650ms以内）：リセット
+      if (midi === 21) {
+        if (now - lastLeftEdgeTapTime <= 650) {
+          lastLeftEdgeTapTime = 0;
+          stopBtn.click();
+        } else {
+          lastLeftEdgeTapTime = now;
+        }
+        return true;
+      }
+
+      return false;
+    }
+
       pressedKeys.add(midi);
       if (isPedalDown) sustainedKeys.add(midi);
 
