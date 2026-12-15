@@ -26,8 +26,6 @@
   }
 }
 </script>
-// <meta property="og:image" content="https://github.io">
-// <meta name="twitter:card" content="summary_large_image">
 
   <style>
     :root {
@@ -781,6 +779,15 @@
             </div>
             <input type="checkbox" id="pedalJudgeChk" checked>
           </div>
+
+          <!-- デモ曲表示のON/OFF  -->
+          <div class="setting-row">
+            <div class="setting-info">
+              <h4 id="showDemoTitle">デモ曲を楽曲リストに表示</h4>
+              <p id="showDemoDesc">OFFにすると、自分が追加したMIDI楽曲のみがプルダウンに表示されます</p>
+            </div>
+            <input type="checkbox" id="showDemoSongsChk" checked>
+          </div>
         </div>
       </div>
     </div>
@@ -880,6 +887,7 @@
     const noteLengthBarChk = document.getElementById('noteLengthBarChk');
     const invertScoreChk = document.getElementById('invertScoreChk');
     const pedalJudgeChk = document.getElementById('pedalJudgeChk');
+    const showDemoSongsChk = document.getElementById('showDemoSongsChk');
     const guideSoundChk = document.getElementById('guideSoundChk');
     const myKeySoundChk = document.getElementById('myKeySoundChk');
     const noteNameChk = document.getElementById('noteNameChk');
@@ -1165,6 +1173,8 @@
         noteLengthBar: noteLengthBarChk.checked,
         invertScore: invertScoreChk.checked,
         pedalJudge: pedalJudgeChk.checked,
+        showDemoSongs: showDemoSongsChk.checked,
+        showDemoSongs: showDemoSongsChk ? showDemoSongsChk.checked : true,
         guideSound: guideSoundChk.checked,
         myKeySound: myKeySoundChk.checked,
         noteName: noteNameChk.checked,
@@ -1210,6 +1220,8 @@
         if (p.noteLengthBar !== undefined) noteLengthBarChk.checked = Boolean(p.noteLengthBar);
         if (p.invertScore !== undefined) invertScoreChk.checked = Boolean(p.invertScore);
         if (p.pedalJudge !== undefined) pedalJudgeChk.checked = Boolean(p.pedalJudge);
+        if (p.showDemoSongs !== undefined) showDemoSongsChk.checked = Boolean(p.showDemoSongs);
+        if (p.showDemoSongs !== undefined && showDemoSongsChk) showDemoSongsChk.checked = Boolean(p.showDemoSongs);
         if (p.guideSound !== undefined) guideSoundChk.checked = Boolean(p.guideSound);
         if (p.myKeySound !== undefined) myKeySoundChk.checked = Boolean(p.myKeySound);
         if (p.noteName !== undefined) noteNameChk.checked = Boolean(p.noteName);
@@ -1476,10 +1488,18 @@
       redrawIfPaused();
     });
 
+    // （pedalJudgeChk を正しく閉じてから showDemoSongsChk を書く）
     pedalJudgeChk.addEventListener('change', () => {
       saveAllPreferences();
       redrawIfPaused();
     });
+
+    if (showDemoSongsChk) {
+      showDemoSongsChk.addEventListener('change', async () => {
+        saveAllPreferences();
+        await refreshSavedSongSelect(savedSongSelect.value);
+      });
+    }
 
     guideSoundChk.addEventListener('change', () => saveAllPreferences());
 
@@ -2201,24 +2221,7 @@
       const names = await getAllSongNamesFromDB();
       savedSongSelect.innerHTML = `<option value="">${isEn ? '-- Select Song --' : '-- 楽曲を選択 --'}</option>`;
 
-      // 1. 内蔵デモ曲（常にプルダウンから選べる）
-      const demoGroup = document.createElement('optgroup');
-      demoGroup.label = isEn ? 'Built-in Demo Songs' : 'デモ曲 (すぐ遊べる)';
-      const demos = [
-        { val: '__demo_twinkle__', label: isEn ? '🎵 Demo 1: Twinkle Star (Easy)' : '🎵 デモ1: きらきら星 (入門)' },
-        { val: '__demo_canon__', label: isEn ? '🎹 Demo 2: Canon in C (2-Hand)' : '🎹 デモ2: カノン (両手)' },
-        { val: '__demo_elise__', label: isEn ? '🎼 Demo 3: Für Elise' : '🎼 デモ3: エリーゼのために' }
-      ];
-      demos.forEach(d => {
-        const opt = document.createElement('option');
-        opt.value = d.val;
-        opt.textContent = d.label;
-        if (d.val === selectedName) opt.selected = true;
-        demoGroup.appendChild(opt);
-      });
-      savedSongSelect.appendChild(demoGroup);
-
-      // 2. ユーザーが追加した保存済みMIDI曲
+      // 1. ユーザーが追加した保存済みMIDI曲を一番上に配置
       const userNames = names.filter(n => !n.startsWith('[Demo] '));
       if (userNames.length > 0) {
         const userGroup = document.createElement('optgroup');
@@ -2233,7 +2236,27 @@
         savedSongSelect.appendChild(userGroup);
       }
 
-      // デモ曲選択中は削除ボタンを無効化（自分の追加曲のときだけ有効化）
+      // 2. 内蔵デモ曲（設定で非表示にされていない場合のみ下に配置）
+      const showDemoChk = document.getElementById('showDemoSongsChk');
+      const shouldShowDemo = !showDemoChk || showDemoChk.checked;
+      if (shouldShowDemo) {
+        const demoGroup = document.createElement('optgroup');
+        demoGroup.label = isEn ? 'Built-in Demo Songs' : 'デモ曲 (すぐ遊べる)';
+        const demos = [
+          { val: '__demo_twinkle__', label: isEn ? '🎵 Demo 1: Twinkle Star (Easy)' : '🎵 デモ1: きらきら星 (入門)' },
+          { val: '__demo_canon__', label: isEn ? '🎹 Demo 2: Canon in C (2-Hand)' : '🎹 デモ2: カノン (両手)' },
+          { val: '__demo_elise__', label: isEn ? '🎼 Demo 3: Für Elise' : '🎼 デモ3: エリーゼのために' }
+        ];
+        demos.forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d.val;
+          opt.textContent = d.label;
+          if (d.val === selectedName) opt.selected = true;
+          demoGroup.appendChild(opt);
+        });
+        savedSongSelect.appendChild(demoGroup);
+      }
+
       const curVal = savedSongSelect.value;
       deleteSongBtn.disabled = (!curVal || curVal.startsWith('__demo_'));
     }
