@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mtakahashi020-dev.github.io/scorebeats-piano/sitemap.xml
