@@ -520,7 +520,8 @@
           <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:10px;">
             <button class="btn-play" onclick="closeResultAndReset()">もう一度プレイ</button>
             <button id="copyResultBtn" class="ab-btn" onclick="copyResultText()">📋 結果をコピー</button>
-            <button class="history-btn" onclick="openHistoryModal()">📈 スコア推移を見る</button>
+            <button id="downloadResultImgBtn" class="secondary" onclick="downloadResultImage()">🖼 画像を保存</button>
+            <button class="history-btn" onclick="openHistoryModal()">📈 スコア推移</button>
             <button id="closeResultOnlyBtn" class="secondary" onclick="closeResultModalOnly()">閉じる (×)</button>
           </div>
         </div>
@@ -1025,8 +1026,9 @@
       if (resButtons.length >= 4) {
         resButtons[0].textContent = isEn ? 'Play Again' : 'もう一度プレイ';
         resButtons[1].textContent = isEn ? '📋 Copy Result' : '📋 結果をコピー';
-        resButtons[2].textContent = isEn ? '📈 View Score History' : '📈 スコア推移を見る';
-        resButtons[3].textContent = isEn ? 'Close (×)' : '閉じる (×)';
+        const dlImgBtn = document.getElementById('downloadResultImgBtn'); if (dlImgBtn) dlImgBtn.textContent = isEn ? '🖼 Save Card' : '🖼 画像を保存';
+        resButtons[3].textContent = isEn ? '📈 View Score History' : '📈 スコア推移';
+        resButtons[4].textContent = isEn ? 'Close (×)' : '閉じる (×)';
       }
 
       const histHeader = document.querySelector('#historyModal h2');
@@ -3131,6 +3133,183 @@
           btn.textContent = isEn ? '📋 Copy Result' : '📋 結果をコピー';
         }, 2000);
       }
+    }
+
+    // リザルトOGP風カード画像（1200x630）の生成＆ダウンロード
+    function downloadResultImage() {
+      const isEn = currentLang === 'en';
+      const W = 1200;
+      const H = 630;
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = W;
+      offCanvas.height = H;
+      const c = offCanvas.getContext('2d');
+
+      // 1. 背景グラデーション＆外枠
+      const bgGrad = c.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, '#141622');
+      bgGrad.addColorStop(0.55, '#1e2235');
+      bgGrad.addColorStop(1, '#12141d');
+      c.fillStyle = bgGrad;
+      c.fillRect(0, 0, W, H);
+
+      // 装飾用ピアノ鍵盤シルエット（右上）
+      c.save();
+      c.globalAlpha = 0.06;
+      c.fillStyle = '#ffffff';
+      for (let i = 0; i < 14; i++) {
+        c.fillRect(720 + i * 32, 0, 28, 150);
+      }
+      c.restore();
+
+      // ゴールド枠線
+      c.strokeStyle = '#ffbe0b';
+      c.lineWidth = 6;
+      c.beginPath();
+      c.roundRect(18, 18, W - 36, H - 36, 20);
+      c.stroke();
+
+      // 2. ヘッダー（アプリ名＆タイトル）
+      c.fillStyle = '#ffbe0b';
+      c.font = 'bold 26px "Segoe UI", "Hiragino Sans", sans-serif';
+      c.fillText('🎹 ScoreBeats Piano', 56, 72);
+
+      c.fillStyle = '#94a3b8';
+      c.font = 'bold 20px "Segoe UI", "Hiragino Sans", sans-serif';
+      c.textAlign = 'right';
+      c.fillText(isEn ? 'PERFORMANCE RESULT' : 'PLAY RESULT', W - 56, 70);
+      c.textAlign = 'left';
+
+      // 3. 曲名（長い場合は省略）
+      const rawTitle = currentFileName || 'Unknown Song';
+      let dispTitle = rawTitle;
+      c.font = 'bold 34px "Segoe UI", "Hiragino Sans", sans-serif';
+      while (c.measureText(dispTitle).width > W - 120 && dispTitle.length > 5) {
+        dispTitle = dispTitle.slice(0, -1);
+      }
+      if (dispTitle !== rawTitle) dispTitle += '…';
+      c.fillStyle = '#ffffff';
+      c.fillText('🎵 ' + dispTitle, 56, 130);
+
+      // 4. 演奏条件バッジ
+      const tags = buildConditionTags(isEn);
+      let tagX = 56;
+      const tagY = 152;
+      c.font = 'bold 17px "Segoe UI", "Hiragino Sans", sans-serif';
+      tags.forEach(tag => {
+        const tw = c.measureText(tag).width + 24;
+        if (tagX + tw > W - 56) return;
+        c.fillStyle = 'rgba(59, 130, 246, 0.22)';
+        c.strokeStyle = 'rgba(96, 165, 250, 0.55)';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.roundRect(tagX, tagY, tw, 34, 17);
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = '#e0f2fe';
+        c.fillText(tag, tagX + 12, tagY + 23);
+        tagX += tw + 10;
+      });
+
+      // 5. ランクカード（左側）
+      const rankStr = document.getElementById('resRank').textContent || 'A';
+      const rankColorMap = { SS: '#ffbe0b', S: '#ff5e7e', A: '#38bdf8', B: '#4ade80', C: '#94a3b8' };
+      const rColor = rankColorMap[rankStr] || '#ffbe0b';
+
+      c.save();
+      c.fillStyle = 'rgba(15, 17, 26, 0.75)';
+      c.strokeStyle = rColor;
+      c.lineWidth = 4;
+      c.beginPath();
+      c.roundRect(56, 212, 240, 220, 18);
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#94a3b8';
+      c.font = 'bold 18px sans-serif';
+      c.textAlign = 'center';
+      c.fillText('RANK', 176, 246);
+
+      c.fillStyle = rColor;
+      c.shadowColor = rColor;
+      c.shadowBlur = 22;
+      c.font = 'bold 124px sans-serif';
+      c.fillText(rankStr, 176, 378);
+      c.restore();
+
+      // 6. スコア・達成率・判定内訳（右側）
+      c.save();
+      c.fillStyle = 'rgba(15, 17, 26, 0.75)';
+      c.strokeStyle = '#334155';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.roundRect(324, 212, W - 380, 220, 18);
+      c.fill();
+      c.stroke();
+
+      // スコア＆達成率
+      const scoreText = document.getElementById('resScore').textContent || '';
+      const accText = document.getElementById('resAccuracy').textContent || '';
+      c.fillStyle = '#ffffff';
+      c.font = 'bold 38px "Segoe UI", "Hiragino Sans", sans-serif';
+      c.fillText(scoreText, 356, 268);
+
+      c.fillStyle = '#38bdf8';
+      c.font = 'bold 26px "Segoe UI", "Hiragino Sans", sans-serif';
+      c.fillText(accText, 356, 312);
+
+      // 良・可・不可・最大コンボの4カラム表示
+      const pVal = document.getElementById('cntPerfect').textContent || '0';
+      const gVal = document.getElementById('cntGood').textContent || '0';
+      const mVal = document.getElementById('cntMiss').textContent || '0';
+      const comboMatch = (document.getElementById('resDetail').textContent || '').match(/(\d+)\s*$/);
+      const maxCVal = comboMatch ? comboMatch[1] : '0';
+
+      const stats = [
+        { label: isEn ? 'PERFECT' : '良', val: pVal, color: '#ffbe0b' },
+        { label: isEn ? 'GOOD' : '可', val: gVal, color: '#38bdf8' },
+        { label: isEn ? 'MISS' : '不可', val: mVal, color: '#ff595e' },
+        { label: isEn ? 'MAX COMBO' : '最大コンボ', val: maxCVal, color: '#8ac926' }
+      ];
+      stats.forEach((st, idx) => {
+        const sx = 356 + idx * 195;
+        c.fillStyle = '#94a3b8';
+        c.font = 'bold 17px sans-serif';
+        c.fillText(st.label, sx, 362);
+
+        c.fillStyle = st.color;
+        c.font = 'bold 34px sans-serif';
+        c.fillText(st.val, sx, 404);
+      });
+      c.restore();
+
+      // 7. 苦手区間ヒートマップの転写（下部）
+      const hmSrc = document.getElementById('heatmapCanvas');
+      c.fillStyle = '#cbd5e1';
+      c.font = 'bold 18px "Segoe UI", "Hiragino Sans", sans-serif';
+      c.fillText(isEn ? 'Weak Zone Heatmap (Red = Misses)' : '苦手区間ヒートマップ（赤色＝ミス多発地帯）', 56, 474);
+
+      if (hmSrc) {
+        c.strokeStyle = '#475569';
+        c.lineWidth = 2;
+        c.strokeRect(56, 486, W - 112, 54);
+        c.drawImage(hmSrc, 56, 486, W - 112, 54);
+      }
+
+      // 8. フッターURL
+      c.fillStyle = '#64748b';
+      c.font = '16px sans-serif';
+      c.textAlign = 'right';
+      c.fillText('https://mtakahashi020-dev.github.io/scorebeats-piano/', W - 56, 586);
+      c.textAlign = 'left';
+
+      // 9. PNG画像としてダウンロード実行
+      const safeName = rawTitle.replace(/\.[^/.]+$/, '').replace(/[^\w\u3040-\u30ff\u4e00-\u9faf-]+/g, '_');
+      const link = document.createElement('a');
+      link.download = `ScoreBeats_${safeName}_${rankStr}.png`;
+      link.href = offCanvas.toDataURL('image/png');
+      link.click();
     }
 
     function closeResultAndReset() {
