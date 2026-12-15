@@ -8,6 +8,27 @@
 <meta property="og:description" content="お手持ちのMIDI(.mid)や内蔵デモ曲で遊べる、横スクロール五線譜のピアノリズムゲーム＆譜読み練習ツール。電子ピアノ・PCキー対応。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mtakahashi020-dev.github.io/scorebeats-piano/">
+<meta name="description" content="五線譜の上を太鼓の達人みたいに音符が流れてくる無料のピアノ練習リズムゲーム。電子ピアノ接続・PCキーボード対応。">
+<link rel="canonical" href="https://mtakahashi020-dev.github.io/scorebeats-piano/" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "ScoreBeats Piano",
+  "url": "https://mtakahashi020-dev.github.io/scorebeats-piano/",
+  "description": "五線譜の上を音符が流れてくる無料のピアノ練習リズムゲーム。手持ちのMIDI(.mid)読み込み、電子ピアノ(Web MIDI)接続、PCキーボード演奏に対応。",
+  "applicationCategory": "GameApplication, EducationalApplication",
+  "operatingSystem": "All",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "JPY"
+  }
+}
+</script>
+// <meta property="og:image" content="https://github.io">
+// <meta name="twitter:card" content="summary_large_image">
+
   <style>
     :root {
       --bg-dark: #181825;
@@ -770,12 +791,11 @@
     const ctx = canvas.getContext('2d');
 
     const HIT_LINE_X = 220;
-    const TREBLE_TOP_Y = 65;
-    const BASS_TOP_Y = 225;
-    const C_CLEF_SINGLE_TOP_Y = 130;
+    const TREBLE_TOP_Y = 95;       // 65 → 95 に変更（高音域の余白を大幅拡大）
+    const BASS_TOP_Y = 240;        // 225 → 240 に変更
     const LINE_SPACING = 13;
+    const PEDAL_LANE_Y = 400;      // 395 → 400 に変更
 
-    const PEDAL_LANE_Y = 395;
     const PEDAL_LANE_HEIGHT = 28;
     const KEYBOARD_TOP_Y = 435;
     const KEYBOARD_HEIGHT = 105;
@@ -2558,7 +2578,22 @@
       isWaitingForKey = false;
       if (animationId) cancelAnimationFrame(animationId);
 
-      songTime = (loopA !== null && modeSelect.value === 'practice') ? Math.max(-2.0, loopA - 1.5) : -2.0;
+      // 曲の最初の音符（またはペダル）の開始時刻を取得
+      let firstEventTime = 0;
+      if (parsedNotes.length > 0) {
+        firstEventTime = parsedNotes[0].time;
+        if (parsedPedals.length > 0 && parsedPedals[0].startTime < firstEventTime) {
+          firstEventTime = parsedPedals[0].startTime;
+        }
+      }
+      // 最初の音符が判定線に届くまで、実時間で最低 5.0 秒の余裕を確保する
+      const minLeadSongSec = 5.0 * (playbackRate || 1.0);
+      const autoStartSec = Math.min(-0.5, firstEventTime - minLeadSongSec);
+
+      songTime = (loopA !== null && modeSelect.value === 'practice')
+        ? Math.max(autoStartSec, loopA - 1.5)
+        : autoStartSec;
+
       lastMetronomeBeatIndex = null;
       sessionPlaySeconds = 0;
       missTimestamps = new Array();
@@ -3250,7 +3285,7 @@
 
       const stepFromC4 = (oct - 4) * 7 + baseStep;
       const halfStep = LINE_SPACING / 2;
-      const SINGLE_STAFF_TOP_Y = 145;
+      const SINGLE_STAFF_TOP_Y = 165; // 145 → 165 に変更
 
       if (clefMode === 'treble') {
         return { y: SINGLE_STAFF_TOP_Y + 5 * LINE_SPACING - stepFromC4 * halfStep, staff: 'treble_single', stepFromC4, accidental };
@@ -3357,7 +3392,7 @@
       }
 
      // ここから差し替え（五線譜・小節線・調号の描画）
-      const SINGLE_STAFF_TOP_Y = 145;
+        const SINGLE_STAFF_TOP_Y = 165; // 145 → 165 に変更
 
       if (clefMode === 'grand') {
         drawStaffLines(TREBLE_TOP_Y);
@@ -3750,6 +3785,25 @@
         }
       }
 
+      // 最初の音符が来るまでのカウントダウン表示（3, 2, 1）
+      // if (isPlaying && !isPaused && parsedNotes.length > 0) {
+        // const firstT = parsedNotes[0].time;
+        // const remainRealSec = (firstT - currentTime) / (playbackRate || 1.0);
+        // if (remainRealSec > 0.15 && remainRealSec <= 2.7) {
+          // const countNum = Math.ceil(remainRealSec / 0.85);
+          // if (countNum >= 1 && countNum <= 3) {
+            // ctx.save();
+            // ctx.fillStyle = invert ? 'rgba(255, 190, 11, 0.9)' : 'rgba(239, 68, 68, 0.85)';
+            // ctx.font = 'bold 42px sans-serif';
+            // ctx.textAlign = 'center';
+            // ctx.fillText(String(countNum), HIT_LINE_X + 75, 175);
+            // ctx.font = 'bold 12px sans-serif';
+            // ctx.fillStyle = invert ? '#94a3b8' : '#64748b';
+            // ctx.fillText('READY', HIT_LINE_X + 75, 195);
+            // ctx.restore();
+          // }
+        // }
+      // }
       if (isWaitingForKey) {
         ctx.save();
         ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
