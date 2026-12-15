@@ -702,6 +702,7 @@
               </select>
               <label><input type="checkbox" id="forceAllAccidentalsChk"> 全黒鍵に臨時記号を表示</label>
               <label><input type="checkbox" id="showPressedNotesChk" checked> 押下音・ペダルを五線譜に表示</label>
+              <label><input type="checkbox" id="showPcKeyLabelsChk" checked> PCキー表記を鍵盤に表示</label>
             </div>
           </div>
         </div>
@@ -898,6 +899,7 @@
     const forceAllAccidentalsChk = document.getElementById('forceAllAccidentalsChk');
     const hitFrameStyleSelect = document.getElementById('hitFrameStyleSelect');
     const showPressedNotesChk = document.getElementById('showPressedNotesChk');
+    const showPcKeyLabelsChk = document.getElementById('showPcKeyLabelsChk');
     const leftHandModeSelect = document.getElementById('leftHandModeSelect');
     const handFilterSelect = document.getElementById('handFilterSelect');
     const rightHandModeSelect = document.getElementById('rightHandModeSelect');
@@ -1184,6 +1186,7 @@
         forceAllAccidentals: forceAllAccidentalsChk.checked,
         hitFrameStyle: hitFrameStyleSelect.value,
         showPressedNotes: showPressedNotesChk.checked,
+        showPcKeyLabels: showPcKeyLabelsChk ? showPcKeyLabelsChk.checked : true,
         handFilter: handFilterSelect.value,
         leftHandMode: leftHandModeSelect.value,
         rightHandMode: rightHandModeSelect.value,
@@ -1231,6 +1234,7 @@
         if (p.forceAllAccidentals !== undefined) forceAllAccidentalsChk.checked = Boolean(p.forceAllAccidentals);
         if (p.hitFrameStyle) hitFrameStyleSelect.value = p.hitFrameStyle;
         if (p.showPressedNotes !== undefined) showPressedNotesChk.checked = Boolean(p.showPressedNotes);
+        if (p.showPcKeyLabels !== undefined && showPcKeyLabelsChk) showPcKeyLabelsChk.checked = Boolean(p.showPcKeyLabels);
         if (p.handFilter) handFilterSelect.value = p.handFilter;
         if (p.leftHandMode) leftHandModeSelect.value = p.leftHandMode;
         if (p.rightHandMode) rightHandModeSelect.value = p.rightHandMode;
@@ -1455,7 +1459,8 @@
       redrawIfPaused();
     });
 
-    [clefModeSelect, noteStyleSelect, noteLengthBarChk, invertScoreChk, noteNameChk, noteNamingModeSelect, barLineChk, forceAllAccidentalsChk, hitFrameStyleSelect, showPressedNotesChk].forEach(el => {
+    [clefModeSelect, noteStyleSelect, noteLengthBarChk, invertScoreChk, noteNameChk, noteNamingModeSelect, barLineChk, forceAllAccidentalsChk, hitFrameStyleSelect, showPressedNotesChk, showPcKeyLabelsChk].forEach(el => {
+      if (!el) return;
       el.addEventListener('change', () => {
         saveAllPreferences();
         redrawIfPaused();
@@ -3841,6 +3846,131 @@
       draw88Keyboard(currentTime);
     }
 
+    // タブレット（マルチタッチ）＆マウスで88鍵盤を直接演奏する処理
+    function getMidiAtCanvasPoint(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+
+      const x = (clientX - rect.left) * (canvas.width / rect.width);
+      const y = (clientY - rect.top) * (canvas.height / rect.height);
+
+      const kbTop = KEYBOARD_TOP_Y;
+      const kbH = KEYBOARD_HEIGHT;
+      if (y < kbTop || y > kbTop + kbH || x < 0 || x > canvas.width) return null;
+
+      const startMidi = 21;
+      const endMidi = 108;
+      const blackPitchClasses = new Set([1, 3, 6, 8, 10]);
+      const isBlack = (m) => blackPitchClasses.has(((m % 12) + 12) % 12);
+
+      const whiteMidis = [];
+      for (let m = startMidi; m <= endMidi; m++) {
+        if (!isBlack(m)) whiteMidis.push(m);
+      }
+
+      const whiteW = canvas.width / whiteMidis.length;
+      const blackW = whiteW * 0.62;
+      const blackH = kbH * 0.60;
+
+      // 1. 先に手前にある黒鍵の当たり判定をチェック
+      if (y <= kbTop + blackH) {
+        for (let i = 0; i < whiteMidis.length; i++) {
+          const wm = whiteMidis[i];
+          const bm = wm + 1;
+          if (bm <= endMidi && isBlack(bm)) {
+            const bx = (i + 1) * whiteW - blackW / 2;
+            if (x >= bx && x <= bx + blackW) {
+              return bm;
+            }
+          }
+        }
+      }
+
+      // 2. 白鍵の当たり判定
+      const whiteIdx = Math.floor(x / whiteW);
+      if (whiteIdx >= 0 && whiteIdx < whiteMidis.length) {
+        return whiteMidis[whiteIdx];
+      }
+      return null;
+    }
+
+    const activeTouchIdToMidi = new Map();
+    let activeMouseMidi = null;
+
+    canvas.addEventListener('touchstart', (e) => {
+      let handled = false;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        const midi = getMidiAtCanvasPoint(t.clientX, t.clientY);
+        if (midi !== null) {
+          handled = true;
+          activeTouchIdToMidi.set(t.identifier, midi);
+          onNotePressed(midi);
+        }
+      }
+      if (handled) e.preventDefault();
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      let handled = false;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (!activeTouchIdToMidi.has(t.identifier)) continue;
+        handled = true;
+        const prevMidi = activeTouchIdToMidi.get(t.identifier);
+        const nextMidi = getMidiAtCanvasPoint(t.clientX, t.clientY);
+        if (nextMidi !== prevMidi) {
+          if (prevMidi !== null) onNoteReleased(prevMidi);
+          if (nextMidi !== null) {
+            activeTouchIdToMidi.set(t.identifier, nextMidi);
+            onNotePressed(nextMidi);
+          } else {
+            activeTouchIdToMidi.delete(t.identifier);
+          }
+        }
+      }
+      if (handled) e.preventDefault();
+    }, { passive: false });
+
+    ['touchend', 'touchcancel'].forEach(evName => {
+      canvas.addEventListener(evName, (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (activeTouchIdToMidi.has(t.identifier)) {
+            const midi = activeTouchIdToMidi.get(t.identifier);
+            activeTouchIdToMidi.delete(t.identifier);
+            if (midi !== null) onNoteReleased(midi);
+          }
+        }
+      });
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const midi = getMidiAtCanvasPoint(e.clientX, e.clientY);
+      if (midi !== null) {
+        activeMouseMidi = midi;
+        onNotePressed(midi);
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (activeMouseMidi === null) return;
+      const nextMidi = getMidiAtCanvasPoint(e.clientX, e.clientY);
+      if (nextMidi !== activeMouseMidi) {
+        onNoteReleased(activeMouseMidi);
+        activeMouseMidi = nextMidi;
+        if (nextMidi !== null) onNotePressed(nextMidi);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (activeMouseMidi !== null) {
+        onNoteReleased(activeMouseMidi);
+        activeMouseMidi = null;
+      }
+    });
+
     function draw88Keyboard(currentTime) {
       const W = canvas.width;
       const kbTop = KEYBOARD_TOP_Y;
@@ -3873,7 +4003,7 @@
         });
       }
 
-      const showPcLabels = !isExternalMidiConnected;
+      const showPcLabels = !isExternalMidiConnected && (!showPcKeyLabelsChk || showPcKeyLabelsChk.checked);
       const offsetSemitones = pcOctaveShift * 12;
 
       const whiteXMap = new Map();
