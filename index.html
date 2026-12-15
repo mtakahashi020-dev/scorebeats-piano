@@ -518,10 +518,10 @@
             <button id="practiceWeakBtn" class="ab-btn" style="margin-top:6px; display:none;">この苦手区間をA-Bリピートで練習する</button>
           </div>
           <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:10px;">
-            <button class="btn-play" onclick="closeResultAndReset()">もう一度プレイ</button>
+            <button id="playAgainBtn" class="btn-play" onclick="closeResultAndReset()">もう一度プレイ</button>
             <button id="copyResultBtn" class="ab-btn" onclick="copyResultText()">📋 結果をコピー</button>
             <button id="downloadResultImgBtn" class="secondary" onclick="downloadResultImage()">🖼 画像を保存</button>
-            <button class="history-btn" onclick="openHistoryModal()">📈 スコア推移</button>
+            <button id="openScoreGraphBtn" class="history-btn" onclick="openHistoryModal()">📈 スコア推移</button>
             <button id="closeResultOnlyBtn" class="secondary" onclick="closeResultModalOnly()">閉じる (×)</button>
           </div>
         </div>
@@ -1022,14 +1022,17 @@
       const hmTitle = document.getElementById('heatmapTitleText');
       if (hmTitle) hmTitle.textContent = isEn ? 'Weakness Heatmap (Red = Frequent Misses)' : '苦手区間ヒートマップ（赤色＝ミス多発地帯）';
 
-      const resButtons = document.querySelectorAll('#resultModal .group button');
-      if (resButtons.length >= 4) {
-        resButtons[0].textContent = isEn ? 'Play Again' : 'もう一度プレイ';
-        resButtons[1].textContent = isEn ? '📋 Copy Result' : '📋 結果をコピー';
-        const dlImgBtn = document.getElementById('downloadResultImgBtn'); if (dlImgBtn) dlImgBtn.textContent = isEn ? '🖼 Save Card' : '🖼 画像を保存';
-        resButtons[3].textContent = isEn ? '📈 View Score History' : '📈 スコア推移';
-        resButtons[4].textContent = isEn ? 'Close (×)' : '閉じる (×)';
-      }
+      const playAgainBtn = document.getElementById('playAgainBtn');
+      const copyResBtn = document.getElementById('copyResultBtn');
+      const dlImgBtn = document.getElementById('downloadResultImgBtn');
+      const openGraphBtn = document.getElementById('openScoreGraphBtn');
+      const closeResBtn = document.getElementById('closeResultOnlyBtn');
+
+      if (playAgainBtn) playAgainBtn.textContent = isEn ? 'Play Again' : 'もう一度プレイ';
+      if (copyResBtn) copyResBtn.textContent = isEn ? '📋 Copy Result' : '📋 結果をコピー';
+      if (dlImgBtn) dlImgBtn.textContent = isEn ? '🖼 Save Card' : '🖼 画像を保存';
+      if (openGraphBtn) openGraphBtn.textContent = isEn ? '📈 Score Graph' : '📈 スコア推移';
+      if (closeResBtn) closeResBtn.textContent = isEn ? 'Close (×)' : '閉じる (×)';
 
       const histHeader = document.querySelector('#historyModal h2');
       if (histHeader) histHeader.textContent = isEn ? '📈 Practice History & Score Graph' : '📈 練習履歴＆スコア成長グラフ';
@@ -2978,7 +2981,7 @@
       const isCleared = stats.soul >= 75;
       document.getElementById('resHeaderTitle').textContent = isCleared
         ? (isEn ? '🎉 Norma Cleared! Results' : '🎉 ノルマクリア！演奏結果')
-        : (isEn ? 'Performance Results' : '演奏結果 (リザルト)');
+        : (isEn ? 'Performance Results' : '演奏結果');
 
       // 演奏条件（アシスト状況）バッジの描画
       const badgeWrap = document.getElementById('resConditionBadges');
