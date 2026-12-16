@@ -390,7 +390,7 @@
     <!-- 1. 一番上のヘッダー（左：MIDI追加・検索・ソート / 中央：本番・練習 / 右：未接続・記録・言語・ヘルプ・設定） -->
     <header class="header">
       <div class="header-left">
-        <label class="file-btn" title="MIDIファイルを追加（複数選択可）">+ MIDI追加<input type="file" id="midiFileInput" accept=".mid,.midi" multiple></label>
+        <label class="file-btn" title="MIDIファイルを追加（複数選択可）"><span id="addMidiBtnText">+ MIDI追加</span><input type="file" id="midiFileInput" accept=".mid,.midi" multiple></label>
         <input type="text" id="songSearchInput" placeholder="🔍 検索..." title="曲名で絞り込み" style="width: 85px; padding: 4px 6px; font-size: 11.5px; background: #1e2030; color: #f8fafc; border: 1px solid #3f4654; border-radius: 5px;">
         <button id="songSortBtn" class="btn" title="並び順切替 (あいうえお / A-Z)" style="padding: 4px 6px; font-size: 11px;">🔤 A→Z</button>
         <select id="savedSongSelect" class="song-select" style="width: 135px; min-width: 100px; max-width: 135px;">
@@ -450,14 +450,13 @@
         <span id="abStatus" style="font-size: 11px; color: #a3b18a; margin-left: 2px;">A-B: なし</span>
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
-        <label>速度: <strong id="speedVal">1.0x</strong></label>
+        <label><span id="speedLabelText">速度:</span> <strong id="speedVal">1.0x</strong></label>
         <input type="range" id="speedSlider" min="0.5" max="1.5" step="0.1" value="1.0" style="width: 68px;">
       </div>
       <label id="waitModeWrap" style="color: #77ff77;">
-        <input type="checkbox" id="waitModeChk"> 待機モード
+        <input type="checkbox" id="waitModeChk"> <span id="waitModeText">待機モード</span>
       </label>
     </div>
-
     <!-- 3. ステータスバー（元の譜面すぐ上の位置） -->
     <div class="status-bar">
       <div class="score-area">
@@ -466,8 +465,8 @@
         <span class="badge" style="color: #ff595e;">不可: <span id="cntMiss">0</span></span>
         <span class="badge" style="color: #8ac926;">コンボ: <span id="cntCombo">0</span></span>
 
-        <div class="soul-wrap" title="75%の白線を超えるとノルマクリア！">
-          <span style="font-size: 11px; font-weight: bold; color: #ffbe0b;">魂</span>
+        <div class="soul-wrap" id="soulWrap" title="75%の白線を超えるとノルマクリア！">
+          <span class="soul-label" style="font-size: 11px; font-weight: bold; color: #ffbe0b;">魂</span>
           <div class="soul-bar-bg">
             <div class="soul-bar-fill" id="soulBarFill"></div>
             <div class="soul-norma-line"></div>
@@ -479,7 +478,7 @@
       <div class="score-area">
         <span class="pedal-ind" id="pedalInd">PEDAL</span>
         <span id="bpmDisp" style="font-size: 12px; color: var(--text-muted);">テンポ: -- BPM</span>
-        <span class="badge" style="color: #ccc;">自己ベスト: <span id="bestScoreDisp">-</span></span>
+        <span class="badge" style="color: #ccc;"><span id="bestScoreLabel">自己ベスト</span>: <span id="bestScoreDisp">-</span></span>
       </div>
     </div>
 
@@ -580,13 +579,14 @@
     <div class="modal-window">
       <div class="modal-header">
         <h3 style="font-size: 16px;">⚙ プレイ・表示設定</h3>
-        <button class="btn" onclick="toggleSettingsModal(false)">✕ 閉じる</button>
+        <button id="closeSettingsBtn" onclick="toggleSettingsModal(false)" style="...">閉じる</button>
       </div>
+
       <div class="modal-tabs">
-        <button class="tab-btn active" onclick="switchSettingsTab(0)">🎼 譜面・見た目</button>
-        <button class="tab-btn" onclick="switchSettingsTab(1)">🎓 アシスト・練習</button>
-        <button class="tab-btn" onclick="switchSettingsTab(2)">🔊 音声・パート</button>
-        <button class="tab-btn" onclick="switchSettingsTab(3)">🎛 判定・システム</button>
+        <button id="tabBtnVisual" class="tab-btn active" onclick="switchSettingsTab(0)">🎼 譜面・見た目</button>
+        <button id="tabBtnAssist" class="tab-btn" onclick="switchSettingsTab(1)">🎓 アシスト・練習</button>
+        <button id="tabBtnAudio" class="tab-btn" onclick="switchSettingsTab(2)">🔊 音声・パート</button>
+        <button id="tabBtnSystem" class="tab-btn" onclick="switchSettingsTab(3)">🎛 判定・システム</button>
       </div>
 
       <div class="modal-body">
@@ -898,6 +898,7 @@
     let judgeEffects = new Array();
     let particles = new Array();
     let comboCutin = null;
+    let hitTimingDiffsMs = new Array();
 
     const midiFileInput = document.getElementById('midiFileInput');
     const savedSongSelect = document.getElementById('savedSongSelect');
@@ -975,13 +976,12 @@
       const isEn = currentLang === 'en';
       langToggleBtn.textContent = isEn ? '🌐 EN → 日本語' : '🌐 JP → English';
 
-      // 1. 主要ボタン・ラベルの切り替え
+      // 主要ボタン・ステータスラベルの切り替え
       deleteSongBtn.textContent = isEn ? 'Delete' : '削除';
       openHistoryBtn.textContent = isEn ? '📊 Records' : '📊 記録';
-      if (!isPlaying) playBtn.textContent = isEn ? '▶' : '▶';
-      else if (!isPaused) playBtn.textContent = isEn ? 'Playing...' : '演奏中...';
-      pauseBtn.textContent = isPaused ? (isEn ? '▶' : '▶') : (isEn ? '❚❚' : '❚❚');
-      stopBtn.textContent = isEn ? '■' : '■';
+      if (!isPlaying) playBtn.textContent = '▶';
+      pauseBtn.textContent = isPaused ? '▶' : '❚❚';
+      stopBtn.textContent = '■';
 
       setABtn.textContent = isEn ? 'Set A' : 'A点設定';
       setBBtn.textContent = isEn ? 'Set B' : 'B点設定';
@@ -990,16 +990,33 @@
       restorePedalBtn.textContent = isEn ? 'Restore' : '元に戻す';
       resetNoteColorsBtn.textContent = isEn ? 'Reset Colors' : '色リセット';
 
-      // 2. モード・音部・音符デザイン・練習する手のプルダウン
+      const addMidiTxt = document.getElementById('addMidiBtnText');
+      if (addMidiTxt) addMidiTxt.textContent = isEn ? '+ Add MIDI' : '+ MIDI追加';
+
+      const speedLbl = document.getElementById('speedLabelText');
+      if (speedLbl) speedLbl.textContent = isEn ? 'Speed:' : '速度:';
+
+      const waitTxt = document.getElementById('waitModeText');
+      if (waitTxt) waitTxt.textContent = isEn ? 'Wait Mode' : '待機モード';
+
+      if (abStatus && (abStatus.textContent === 'A-B: なし' || abStatus.textContent === 'A-B: None' || abStatus.textContent === 'A-B: Off')) {
+        abStatus.textContent = isEn ? 'A-B: None' : 'A-B: なし';
+      }
+
+      if (songSearchInput) {
+        songSearchInput.placeholder = isEn ? '🔍 Search...' : '🔍 検索...';
+      }
+
+      // モード・音部・音符デザイン・練習する手のセレクト選択肢
       if (modeSelect.options.length >= 2) {
         modeSelect.options[0].textContent = isEn ? 'Normal Mode (Ranked)' : '本番モード (記録あり)';
         modeSelect.options[1].textContent = isEn ? 'Practice Mode (Seek / A-B / Wait)' : '練習モード (シーク/A-B/待機)';
       }
-      // 「本番 / 練習」ボタン用の日英切り替えを追加
       const mbNormal = document.getElementById('modeBtnNormal');
       const mbPractice = document.getElementById('modeBtnPractice');
       if (mbNormal) mbNormal.textContent = isEn ? 'Ranked' : '本番';
       if (mbPractice) mbPractice.textContent = isEn ? 'Practice' : '練習';
+
       if (clefModeSelect.options.length >= 3) {
         clefModeSelect.options[0].textContent = isEn ? 'Grand Staff (Treble + Bass)' : '大譜表 (ト音 + ヘ音)';
         clefModeSelect.options[1].textContent = isEn ? 'Treble Clef Only (Right)' : 'ト音記号のみ (右手用)';
@@ -1016,52 +1033,63 @@
         handFilterSelect.options[2].textContent = isEn ? 'Left Hand Only (Right Guide)' : '左手のみ (メロディはガイド音)';
       }
 
-      // 3. 調号プルダウン（全11調の国際英語表記切り替え）
-      const keySigLabelsEn = {
-        '0': 'C Major / A Minor (No Sharps/Flats)',
-        '-1': 'F Major / D Minor (1♭: B)',
-        '-2': 'Bb Major / G Minor (2♭: B, E)',
-        '-3': 'Eb Major / C Minor (3♭: B, E, A)',
-        '-4': 'Ab Major / F Minor (4♭: B, E, A, D)',
-        '-5': 'Db Major / Bb Minor (5♭: B, E, A, D, G)',
-        '1': 'G Major / E Minor (1♯: F)',
-        '2': 'D Major / B Minor (2♯: F, C)',
-        '3': 'A Major / F# Minor (3♯: F, C, G)',
-        '4': 'E Major / C# Minor (4♯: F, C, G, D)',
-        '5': 'B Major / G# Minor (5♯: F, C, G, D, A)'
-      };
-      const keySigLabelsJa = {
-        '0': 'ハ長調 / イ短調 (記号なし)',
-        '-1': 'ヘ長調 / ニ短調 (♭1: シ)',
-        '-2': '変ロ長調 / ト短調 (♭2: シミ)',
-        '-3': '変ホ長調 / ハ短調 (♭3: シミラ)',
-        '-4': '変イ長調 / ヘ短調 (♭4: シミラレ)',
-        '-5': '変ニ長調 / 変ロ短調 (♭5: シミラレソ)',
-        '1': 'ト長調 / ホ短調 (♯1: ファ)',
-        '2': 'ニ長調 / ロ短調 (♯2: ファド)',
-        '3': 'イ長調 / 嬰ヘ短調 (♯3: ファドソ)',
-        '4': 'ホ長調 / 嬰ハ短調 (♯4: ファドソレ)',
-        '5': 'ロ長調 / 嬰ト短調 (♯5: ファドソレラ)'
+      // 調号セレクト
+      const keySigLabels = {
+        '0':  { ja: 'ハ長調 / イ短調 (記号なし)', en: 'C Major / A Minor (No Sharps/Flats)' },
+        '-1': { ja: 'ヘ長調 / ニ短調 (♭1: シ)', en: 'F Major / D Minor (1♭: B)' },
+        '-2': { ja: '変ロ長調 / ト短調 (♭2: シミ)', en: 'Bb Major / G Minor (2♭: B, E)' },
+        '-3': { ja: '変ホ長調 / ハ短調 (♭3: シミラ)', en: 'Eb Major / C Minor (3♭: B, E, A)' },
+        '-4': { ja: '変イ長調 / ヘ短調 (♭4: シミラレ)', en: 'Ab Major / F Minor (4♭: B, E, A, D)' },
+        '-5': { ja: '変ニ長調 / 変ロ短調 (♭5: シミラレソ)', en: 'Db Major / Bb Minor (5♭: B, E, A, D, G)' },
+        '1':  { ja: 'ト長調 / ホ短調 (♯1: ファ)', en: 'G Major / E Minor (1♯: F)' },
+        '2':  { ja: 'ニ長調 / ロ短調 (♯2: ファド)', en: 'D Major / B Minor (2♯: F, C)' },
+        '3':  { ja: 'イ長調 / 嬰ヘ短調 (♯3: ファドソ)', en: 'A Major / F# Minor (3♯: F, C, G)' },
+        '4':  { ja: 'ホ長調 / 嬰ハ短調 (♯4: ファドソレ)', en: 'E Major / C# Minor (4♯: F, C, G, D)' },
+        '5':  { ja: 'ロ長調 / 嬰ト短調 (♯5: ファドソレラ)', en: 'B Major / G# Minor (5♯: F, C, G, D, A)' }
       };
       Array.from(keySigSelect.options).forEach(opt => {
-        opt.textContent = isEn ? (keySigLabelsEn[opt.value] || opt.textContent) : (keySigLabelsJa[opt.value] || opt.textContent);
+        const entry = keySigLabels[opt.value];
+        if (entry) opt.textContent = isEn ? entry.en : entry.ja;
       });
 
-      // 4. スコアバッジ・保存済み楽曲プルダウン先頭・A-B表示
-      const pParent = document.getElementById('cntPerfect').parentElement;
-      if (pParent) pParent.childNodes[0].nodeValue = isEn ? 'GREAT: ' : '良: ';
-      const gParent = document.getElementById('cntGood').parentElement;
-      if (gParent) gParent.childNodes[0].nodeValue = isEn ? 'GOOD: ' : '可: ';
-      const mParent = document.getElementById('cntMiss').parentElement;
-      if (mParent) mParent.childNodes[0].nodeValue = isEn ? 'MISS: ' : '不可: ';
-      const cParent = document.getElementById('cntCombo').parentElement;
-      if (cParent) cParent.childNodes[0].nodeValue = isEn ? 'COMBO: ' : 'コンボ: ';
+      // スコアバッジ＆魂ラベル
+      const pParent = document.getElementById('cntPerfect')?.parentElement;
+      if (pParent && pParent.firstChild) pParent.firstChild.nodeValue = isEn ? 'GREAT: ' : '良: ';
+      const gParent = document.getElementById('cntGood')?.parentElement;
+      if (gParent && gParent.firstChild) gParent.firstChild.nodeValue = isEn ? 'GOOD: ' : '可: ';
+      const mParent = document.getElementById('cntMiss')?.parentElement;
+      if (mParent && mParent.firstChild) mParent.firstChild.nodeValue = isEn ? 'MISS: ' : '不可: ';
+      const cParent = document.getElementById('cntCombo')?.parentElement;
+      if (cParent && cParent.firstChild) cParent.firstChild.nodeValue = isEn ? 'COMBO: ' : 'コンボ: ';
 
-      if (savedSongSelect.options.length > 0 && savedSongSelect.options[0].value === '') {
-        savedSongSelect.options[0].textContent = isEn ? '-- Select Saved Song --' : '-- 保存済み楽曲を選択 --';
+      const soulLabel = document.querySelector('.soul-label');
+      if (soulLabel) soulLabel.textContent = isEn ? 'SOUL' : '魂';
+
+      const soulWrap = document.getElementById('soulWrap');
+      if (soulWrap) {
+        soulWrap.title = isEn
+          ? 'Clear the quota by crossing the 75% white line!'
+          : '75%の白線を超えるとノルマクリア！';
       }
 
-      // 5. リザルト画面・履歴モーダルの固定テキスト切り替え
+      const bestLabel = document.getElementById('bestScoreLabel');
+      if (bestLabel) bestLabel.textContent = isEn ? 'Best' : '自己ベスト';
+
+      const noteNameI18n = document.querySelector('[data-i18n="noteName"]');
+      if (noteNameI18n) noteNameI18n.textContent = isEn ? 'Note names' : 'ドレミ表示';
+
+      const tempoEl = document.getElementById('bpmDisp');
+      if (tempoEl) {
+        tempoEl.textContent = isEn
+          ? tempoEl.textContent.replace('テンポ:', 'Tempo:')
+          : tempoEl.textContent.replace('Tempo:', 'テンポ:');
+      }
+
+      if (savedSongSelect.options.length > 0 && savedSongSelect.options[0].value === '') {
+        savedSongSelect.options[0].textContent = isEn ? '-- Select Song --' : '-- 楽曲を選択 --';
+      }
+
+      // リザルト＆履歴モーダル
       const weakBtn = document.getElementById('practiceWeakBtn');
       if (weakBtn) weakBtn.textContent = isEn ? 'Practice this weak section with A-B Repeat' : 'この苦手区間をA-Bリピートで練習する';
 
@@ -1080,16 +1108,58 @@
       if (openGraphBtn) openGraphBtn.textContent = isEn ? '📈 Score Graph' : '📈 スコア推移';
       if (closeResBtn) closeResBtn.textContent = isEn ? 'Close (×)' : '閉じる (×)';
 
+      const timingBoxSpans = document.querySelectorAll('#timingAnalysisBox > div:last-child span');
+      if (timingBoxSpans.length >= 3) {
+        timingBoxSpans[0].textContent = isEn ? '-100ms (Early)' : '-100ms (早い)';
+        timingBoxSpans[2].textContent = isEn ? '+100ms (Late)' : '+100ms (遅い)';
+      }
+
       const histHeader = document.querySelector('#historyModal h2');
       if (histHeader) histHeader.textContent = isEn ? '📈 Practice History & Score Graph' : '📈 練習履歴＆スコア成長グラフ';
+      const clearHistBtn = document.getElementById('clearSongHistoryBtn');
+      if (clearHistBtn) clearHistBtn.textContent = isEn ? '🗑 Reset Song Records' : '🗑 この曲の記録を削除';
       const histCloseBtn = document.querySelector('#historyModal > div > button:last-child');
       if (histCloseBtn) histCloseBtn.textContent = isEn ? 'Close' : '閉じる';
 
-      // ここに貼り付けます（記録削除ボタンの言語切り替え）
-      const clearHistBtn = document.getElementById('clearSongHistoryBtn');
-      if (clearHistBtn) clearHistBtn.textContent = isEn ? '🗑 Reset Song Records' : '🗑 この曲の記録を削除';
+      // ウェルカム画面
+      const wTitle = document.getElementById('welcomeTitle');
+      const wS1 = document.getElementById('welcomeStep1');
+      const wS2 = document.getElementById('welcomeStep2');
+      const wS3 = document.getElementById('welcomeStep3');
+      const d1Btn = document.getElementById('demoTwinkleBtn');
+      const d2Btn = document.getElementById('demoCanonBtn');
+      const d3Btn = document.getElementById('demoEliseBtn');
+      if (d1Btn) d1Btn.textContent = isEn ? '🎵 Demo 1: Twinkle Star (Easy)' : '🎵 デモ曲1：きらきら星 (入門)';
+      if (d2Btn) d2Btn.textContent = isEn ? '🎹 Demo 2: Canon in C (2-Hand)' : '🎹 デモ曲2：カノン (両手)';
+      if (d3Btn) d3Btn.textContent = isEn ? '🎼 Demo 3: Für Elise' : '🎼 デモ曲3：エリーゼのために';
+      if (wTitle) wTitle.textContent = isEn ? '🎹 Welcome to ScoreBeats Piano!' : '🎹 ScoreBeats Piano へようこそ！';
+      if (wS1) wS1.innerHTML = isEn ? '① Click <strong>"+ Add MIDI"</strong> at the top-left to load any .mid file' : '① 左上の <strong>「+ MIDI追加」</strong> からお手持ちのMIDIファイル（.mid）を読み込みます';
+      if (wS2) wS2.innerHTML = isEn ? '② Connect a MIDI keyboard or play directly with your PC keys (<strong>Z–M / Q–P / Space</strong>)' : '② 電子ピアノを接続するか、PCキーボード（<strong>Z〜M / Q〜P / Space</strong>）でそのまま演奏できます';
+      if (wS3) wS3.innerHTML = isEn ? '③ Press <strong>"▶"</strong> to start! (Use Practice Mode for speed control & A-B loop)' : '③ <strong>「▶」</strong> を押すと演奏スタート！（練習モードでは速度変更やA-Bリピートが使えます）';
 
-      // （設定モーダル内のWeb MIDI再スキャン項目の切り替え）
+      // ヘッダー右ボタン・ヘルプ・設定モーダル
+      const setBtn = document.getElementById('openSettingsBtn');
+      if (setBtn) setBtn.textContent = isEn ? '⚙ Settings' : '⚙ 設定';
+      const helpBtn = document.getElementById('openHelpBtn');
+      if (helpBtn) helpBtn.textContent = isEn ? '❓ Help' : '❓ ヘルプ';
+      const helpTitle = document.getElementById('helpModalTitle');
+      if (helpTitle) helpTitle.textContent = isEn ? '❓ ScoreBeats Piano User Guide' : '❓ ScoreBeats Piano 取扱説明書';
+      const helpClose = document.getElementById('closeHelpBtn');
+      if (helpClose) helpClose.textContent = isEn ? '✕ Close' : '✕ 閉じる';
+
+      const setHeader = document.querySelector('#settingsModal h3');
+      if (setHeader) setHeader.textContent = isEn ? '⚙ Play & Display Settings' : '⚙ プレイ・表示設定';
+      const tab0 = document.getElementById('tabBtnVisual');
+      const tab1 = document.getElementById('tabBtnAssist');
+      const tab2 = document.getElementById('tabBtnAudio');
+      const tab3 = document.getElementById('tabBtnSystem');
+      if (tab0) tab0.textContent = isEn ? '🎼 Score & Visuals' : '🎼 譜面・見た目';
+      if (tab1) tab1.textContent = isEn ? '🎓 Assist & Practice' : '🎓 アシスト・練習';
+      if (tab2) tab2.textContent = isEn ? '🔊 Audio & Parts' : '🔊 音声・パート';
+      if (tab3) tab3.textContent = isEn ? '🎛 Timing & System' : '🎛 判定・システム';
+      const closeSetBtn = document.getElementById('closeSettingsBtn');
+      if (closeSetBtn) closeSetBtn.textContent = isEn ? 'Close' : '閉じる';
+
       const rescanTitle = document.getElementById('midiRescanTitle');
       const rescanDesc = document.getElementById('midiRescanDesc');
       const rescanBtn = document.getElementById('midiRescanBtn');
@@ -1097,35 +1167,134 @@
       if (rescanDesc) rescanDesc.textContent = isEn ? 'Rescan USB / Bluetooth MIDI devices' : 'USB/Bluetooth MIDIデバイスの再スキャン';
       if (rescanBtn) rescanBtn.textContent = isEn ? 'Rescan Devices' : 'デバイスを再検索';
 
-      // ここに貼り付けます（初期画面ウェルカム案内の言語切り替え）
-      const wTitle = document.getElementById('welcomeTitle');
-      const wS1 = document.getElementById('welcomeStep1');
-      const wS2 = document.getElementById('welcomeStep2');
-      const wS3 = document.getElementById('welcomeStep3');
-      const d1Btn = document.getElementById('demoTwinkleBtn');
-      const d2Btn = document.getElementById('demoCanonBtn');
-      if (d1Btn) d1Btn.textContent = isEn ? '🎵 Demo 1: Twinkle Star (Easy)' : '🎵 デモ曲1：きらきら星 (入門)';
-      if (d2Btn) d2Btn.textContent = isEn ? '🎹 Demo 2: Canon in C (2-Hand)' : '🎹 デモ曲2：カノン (両手)';
-      const d3Btn = document.getElementById('demoEliseBtn');
-      if (d3Btn) d3Btn.textContent = isEn ? '🎼 Demo 3: Für Elise' : '🎼 デモ曲3：エリーゼのために';
-      if (wTitle) wTitle.textContent = isEn ? '🎹 Welcome to ScoreBeats Piano!' : '🎹 ScoreBeats Piano へようこそ！';
-      if (wS1) wS1.innerHTML = isEn ? '① Click <strong>"+ Add MIDI"</strong> at the top-left to load any .mid file' : '① 左上の <strong>「+ MIDI追加」</strong> からお手持ちのMIDIファイル（.mid）を読み込みます';
-      if (wS2) wS2.innerHTML = isEn ? '② Connect a MIDI keyboard or play directly with your PC keys (<strong>Z–M / Q–P / Space</strong>)' : '② 電子ピアノを接続するか、PCキーボード（<strong>Z〜M / Q–P / Space</strong>）でそのまま演奏できます';
-      if (wS3) wS3.innerHTML = isEn ? '③ Press <strong>"▶"</strong> to start! (Use Practice Mode for speed control & A-B loop)' : '③ <strong>「▶」</strong> を押すと演奏スタート！（練習モードでは速度変更やA-Bリピートが使えます）';
-
-      const helpBtn = document.getElementById('openHelpBtn');
-      if (helpBtn) helpBtn.textContent = isEn ? '❓ Help' : '❓ ヘルプ';
-      const helpTitle = document.getElementById('helpModalTitle');
-      if (helpTitle) helpTitle.textContent = isEn ? '❓ ScoreBeats Piano User Guide' : '❓ ScoreBeats Piano 取扱説明書';
-      const helpClose = document.getElementById('closeHelpBtn');
-      if (helpClose) helpClose.textContent = isEn ? '✕ Close' : '✕ 閉じる';
-      if (songSearchInput) songSearchInput.placeholder = isEn ? '🔍 Search...' : '🔍 検索...';
-
-      // デモ曲・教本ライブラリ表示設定の言語切り替え
       const showDemoTitleEl = document.getElementById('showDemoTitle');
       const showDemoDescEl = document.getElementById('showDemoDesc');
       if (showDemoTitleEl) showDemoTitleEl.textContent = isEn ? 'Show Built-in Demos & Library' : 'デモ曲・教本ライブラリをリストに表示';
       if (showDemoDescEl) showDemoDescEl.textContent = isEn ? 'When OFF, only your imported MIDI files appear in the dropdown' : 'OFFにすると、自分が追加したMIDI楽曲のみがプルダウンに表示されます';
+
+      // 設定画面内の統一辞書（全角/半角スペースを正規化して照合）
+      const normalizeStr = (s) => (s || '').replace(/[\s\u3000]+/g, ' ').trim();
+
+      const h4Translations = {
+        'ダークモード譜面（白黒反転）': 'Dark Mode Score (Inverted)',
+        '音部記号・調号': 'Clef & Key Signature',
+        '音符デザイン・判定枠スタイル': 'Note Design & Hit Frame',
+        '音符のカラーリング': 'Note Coloring Mode',
+        '譜面幅（スクロール速度）：': 'Scroll Speed:',
+        '音符の長さバー・小節線': 'Duration Bars & Bar Lines',
+        '練習する手（パート分離）': 'Practice Hand (Part Split)',
+        '左手・右手アシスト（簡単化）': 'Left / Right Hand Assist (Simplify)',
+        '鍵盤ガイド発光（緑）': 'Key Guide Glow',
+        '読譜サポート表示': 'Sight-Reading Support',
+        'MIDIトラック設定': 'MIDI Track Settings',
+        'ガイド音・自分の打鍵音': 'Guide & Key Sounds',
+        'メトロノーム（練習モード用）': 'Metronome (Practice Mode)',
+        'ペダルデータ管理': 'Sustain Pedal Data',
+        '判定タイミング調整（オフセット）': 'Timing Offset Adjustment',
+        'ペダル判定': 'Sustain Pedal Judgment',
+        'デモ曲・教本ライブラリをリストに表示': 'Show Built-in Demos & Library',
+        '鍵盤・PCショートカット操作': 'Piano & PC Shortcuts'
+      };
+
+      const pTranslations = {
+        '夜間練習や音ゲー感を高める高コントラスト暗色テーマに切り替えます': 'Switch to a high-contrast dark theme for night practice',
+        '表示する五線譜の種類と基準キーを設定します': 'Choose staff layout and base key signature',
+        '流れてくるノーツの形と判定ラインの枠デザインを変更します': 'Customize note head shape and judgment frame style',
+        '手ごとの色分けや、ド・ドミソ強調、7色レインボーなど練習に合わせた配色を選べます': 'Choose color themes such as hand split, C-red, C-E-G, or 7-color rainbow',
+        '数値が大きいほど音符同士の間隔が広がって読みやすくなります': 'Higher values widen spacing between notes for easier reading',
+        '音の伸ばす長さバーと小節の区切り線を表示します': 'Show note hold duration bars and measure bar lines',
+        '片手練習に切り替えると、もう片方の手は自動でガイド音演奏になります': 'When practicing one hand, the other hand plays automatically as a guide',
+        '難しい和音を単音や拍の頭だけに簡略化して練習できます': 'Simplify complex chords into single notes or beat downbeats',
+        '次に押す鍵盤を事前に光らせてナビゲートします': 'Highlight upcoming keys on the keyboard in advance',
+        '音名表示・全黒鍵への臨時記号・自分の打鍵＆ペダル位置の可視化': 'Note names, accidentals on all black keys, and pressed key/pedal indicators',
+        'トラックごとの判定対象とガイド音のON/OFFを切り替えます': 'Toggle judgment and guide sound per MIDI track',
+        'お手本音とPCキーボード打鍵時のピアノ音を個別に切り替えます': 'Toggle guide melody sound and your own key sound separately',
+        '練習モード再生中のクリック音と拍子を設定します': 'Enable click track and time signature in Practice Mode',
+        '音ズレを感じる場合にms単位で補正します（＋で遅め、－で早め判定）': 'Adjust judgment timing in ms (+ for later, - for earlier)',
+        'サステインペダルの踏み込み・離しをスコア判定に含めます': 'Include sustain pedal press and release in score judgment',
+        'OFFにすると、自分が追加したMIDI楽曲のみがプルダウンに表示されます': 'When OFF, only your imported MIDI files appear in the dropdown',
+        'ピアノ：[ペダル+右端C8]で開始/停止、[ペダル+左端A0×2回]でリセット ／ PC：[Enter]で開始/停止、[BackSpace]でリセット': 'Piano: [Pedal+C8] Start/Pause, [Pedal+A0×2] Reset / PC: [Enter] Start/Pause, [Backspace] Reset'
+      };
+
+      const labelTranslations = {
+        '黒鍵のみひし形(◇)': 'Black keys as ◇',
+        '音符の長さバー': 'Duration bars',
+        '小節線表示': 'Bar lines',
+        'ガイド発光': 'Guide glow',
+        '予告:': 'Lead:',
+        'ドレミ表示': 'Note names',
+        '全黒鍵に臨時記号を表示': 'All black key accidentals',
+        '押下音・ペダルを五線譜に表示': 'Show pressed notes/pedal',
+        'PCキー表記を鍵盤に表示': 'Show PC key labels',
+        'ガイド音': 'Guide sound',
+        '自分の打鍵音 (PC)': 'My key sound',
+        'メトロノーム': 'Metronome',
+        '右手色:': 'RH:',
+        '左手色:': 'LH:'
+      };
+
+      const optionTranslations = {
+        '全体枠 (譜面〜ペダル)': 'Full Frame (Staff to Pedal)',
+        '譜面枠 (五線譜のみ)': 'Staff Frame Only',
+        '縦の判定線のみ': 'Vertical Line Only',
+        '右手・左手で色分け (標準)': 'Hand Split (Default)',
+        'ドのみ赤・他は統一色': 'C Only Red (Uniform Others)',
+        'ド・ミ・ソ強調 (和音基準)': 'C-E-G Accent (Chord Base)',
+        'ドレミファソラシ7色': '7-Color Rainbow',
+        'ドレミ (Do Re Mi)': 'Do-Re-Mi (Solfège)',
+        'C D E (英語音名)': 'C D E (Pitch Names)',
+        '左手: 通常 (原曲通り)': 'Left: Normal (Original)',
+        '左手: 単音 (最低音のみ)': 'Left: Single Note (Lowest)',
+        '左手: 超簡単 (拍の頭のみ)': 'Left: Super Easy (Beat Heads)',
+        '右手: 通常 (原曲通り)': 'Right: Normal (Original)',
+        '右手: 単音 (最高音のみ)': 'Right: Single Note (Highest)',
+        '1拍子 (均一)': '1/4 Beat (Even)',
+        '2拍子 (2/4)': '2/4 Beat',
+        '3拍子 (3/4)': '3/4 Beat',
+        '4拍子 (4/4)': '4/4 Beat',
+        '5拍子 (5/4)': '5/4 Beat',
+        '6拍子 (6/8)': '6/8 Beat',
+        '7拍子 (7/4)': '7/4 Beat'
+      };
+
+      document.querySelectorAll('#settingsModal .setting-info h4').forEach(h4 => {
+        if (h4.querySelector('span')) {
+          const firstNode = h4.firstChild;
+          if (firstNode && firstNode.nodeType === Node.TEXT_NODE) {
+            if (!h4.dataset.jaKey) h4.dataset.jaKey = normalizeStr(firstNode.nodeValue);
+            const tr = h4Translations[h4.dataset.jaKey];
+            if (tr) firstNode.nodeValue = (isEn ? tr : h4.dataset.jaKey) + ' ';
+          }
+          return;
+        }
+        if (!h4.dataset.jaKey) h4.dataset.jaKey = normalizeStr(h4.textContent);
+        const tr = h4Translations[h4.dataset.jaKey];
+        if (tr) h4.textContent = isEn ? tr : h4.dataset.jaKey;
+      });
+
+      document.querySelectorAll('#settingsModal .setting-info p').forEach(p => {
+        if (!p.dataset.jaKey) p.dataset.jaKey = normalizeStr(p.textContent);
+        const tr = pTranslations[p.dataset.jaKey];
+        if (tr) p.textContent = isEn ? tr : p.dataset.jaKey;
+      });
+
+      document.querySelectorAll('#settingsModal label').forEach(lbl => {
+        Array.from(lbl.childNodes).forEach(node => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            const norm = normalizeStr(node.nodeValue);
+            if (!norm) return;
+            if (!node._jaKey) node._jaKey = norm;
+            const tr = labelTranslations[node._jaKey];
+            if (tr) node.nodeValue = ' ' + (isEn ? tr : node._jaKey) + ' ';
+          }
+        });
+      });
+
+      document.querySelectorAll('#settingsModal select option').forEach(opt => {
+        if (!opt.dataset.jaKey) opt.dataset.jaKey = normalizeStr(opt.textContent);
+        const tr = optionTranslations[opt.dataset.jaKey];
+        if (tr) opt.textContent = isEn ? tr : opt.dataset.jaKey;
+      });
 
       const helpBody = document.getElementById('helpModalBody');
       if (helpBody) {
@@ -1236,7 +1405,6 @@
         `;
       }
 
-
       renderTrackListUI();
       updateBestScoreDisplay();
       updateABStatus();
@@ -1297,9 +1465,8 @@
         noteLengthBar: noteLengthBarChk.checked,
         invertScore: invertScoreChk.checked,
         pedalJudge: pedalJudgeChk.checked,
-        showDemoSongs: showDemoSongsChk.checked,
         showDemoSongs: showDemoSongsChk ? showDemoSongsChk.checked : true,
- 　　   enableShortcuts: enableShortcutsChk ? enableShortcutsChk.checked : true,
+        enableShortcuts: enableShortcutsChk ? enableShortcutsChk.checked : true,
         guideSound: guideSoundChk.checked,
         myKeySound: myKeySoundChk.checked,
         noteName: noteNameChk.checked,
@@ -1680,11 +1847,29 @@
       trackSettings.forEach(t => {
         const div = document.createElement('div');
         div.className = 'track-item';
-        div.innerHTML = `
-          <span style="font-weight:bold; color:#cbd5e1;">${t.name}</span>
-          <label><input type="checkbox" data-tid="${t.id}" data-kind="play" ${t.playTarget ? 'checked' : ''}> ${judgeLbl}</label>
-          <label><input type="checkbox" data-tid="${t.id}" data-kind="guide" ${t.guideSound ? 'checked' : ''}> ${guideLbl}</label>
-        `;
+
+        const nameSpan = document.createElement('span');
+        nameSpan.style.fontWeight = 'bold';
+        nameSpan.style.color = '#cbd5e1';
+        nameSpan.textContent = t.name;
+
+        const playLbl = document.createElement('label');
+        const playChk = document.createElement('input');
+        playChk.type = 'checkbox';
+        playChk.dataset.tid = String(t.id);
+        playChk.dataset.kind = 'play';
+        playChk.checked = Boolean(t.playTarget);
+        playLbl.append(playChk, ` ${judgeLbl}`);
+
+        const guideLblEl = document.createElement('label');
+        const guideChk = document.createElement('input');
+        guideChk.type = 'checkbox';
+        guideChk.dataset.tid = String(t.id);
+        guideChk.dataset.kind = 'guide';
+        guideChk.checked = Boolean(t.guideSound);
+        guideLblEl.append(guideChk, ` ${guideLbl}`);
+
+        div.append(nameSpan, playLbl, guideLblEl);
         trackList.appendChild(div);
       });
 
@@ -2328,7 +2513,7 @@
         parsedPedals = generateAutoPedals(rawNotes);
       }
 
-      document.getElementById('bpmDisp').textContent = 'テンポ: ' + baseBpm + ' BPM';
+      document.getElementById('bpmDisp').textContent = (currentLang === 'en' ? 'Tempo: ' : 'テンポ: ') + baseBpm + ' BPM';
       seekSlider.min = '0';
       seekSlider.max = Math.max(1, songDuration).toFixed(1);
 
@@ -2594,9 +2779,9 @@
       // その曲に紐づく調号・ペダル自動生成の記憶もクリアする
       try {
         const prev = JSON.parse(localStorage.getItem(PREFS_STORAGE_KEY) || '{}');
-        delete prev['keySig_' + name];
         delete prev['autoPedal_' + name];
         localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prev));
+        localStorage.removeItem('taiko_song_keysig_' + name);
       } catch (e) {}
 
       if (currentFileName === name) {
@@ -2855,9 +3040,6 @@
       redrawIfPaused();
     }
 
-    function onNotePressed(midi) {
-      if (handlePianoKeyShortcut(midi)) return;
-
     let lastLeftEdgeTapTime = 0;
 
     function handlePianoKeyShortcut(midi) {
@@ -2890,6 +3072,9 @@
 
       return false;
     }
+
+    function onNotePressed(midi) {
+      if (handlePianoKeyShortcut(midi)) return;
 
       pressedKeys.add(midi);
       if (isPedalDown) sustainedKeys.add(midi);
@@ -2944,7 +3129,8 @@
         updateStatsUI();
 
         if (isWaitingForKey) {
-          const stillWaiting = parsedNotes.some(n => !n.judged && n.time <= songTime && n.time >= songTime - 0.08);
+          // 待機中の現在時刻（またはごくわずかな誤差0.02秒以内）に重なる未判定ノートがなくなったら解除
+          const stillWaiting = parsedNotes.some(n => !n.judged && Math.abs(n.time - songTime) <= 0.02);
           if (!stillWaiting) isWaitingForKey = false;
         }
       }
@@ -2993,6 +3179,7 @@
       });
 
       parsedPedals.forEach(p => {
+        p.onJudged = false;
         p.offJudged = (p.endTime < songTime - 0.05);
       });
 
@@ -3017,6 +3204,7 @@
       });
 
       parsedPedals.forEach(p => {
+        p.onJudged = false;
         p.offJudged = (p.endTime < songTime - 0.05);
       });
       updateTimeDisplay();
@@ -3222,7 +3410,7 @@
             stats.combo = 0;
             missTimestamps.push(p.endTime);
             updateSoulGauge(-1.5);
-            addJudgeEffect('離不可', '#ff595e', HIT_LINE_X, PEDAL_LANE_Y + 14);
+            addJudgeEffect(currentLang === 'en' ? 'REL MISS' : '離不可', '#ff595e', HIT_LINE_X, PEDAL_LANE_Y + 14);
             updateStatsUI();
           }
         });
