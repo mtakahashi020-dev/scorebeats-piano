@@ -8,7 +8,9 @@
       "pad": 2,
       "count": 60,
       "item_ja": "ハノン 第{n}番",
-      "item_en": "Hanon No.{n}"
+      "item_en": "Hanon No.{n}",
+      "credit_ja": "出典: Mutopia Project (ID: Mutopia-2015/07/23-2037 / https://mutopiaproject.org) / ライセンス: CC BY-SA 4.0",
+      "credit_en": "Source: Mutopia Project (ID: Mutopia-2015/07/23-2037 / https://mutopiaproject.org) / License: CC BY-SA 4.0"
     },
     {
       "id": "bayer",
