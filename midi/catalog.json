@@ -94,26 +94,42 @@
       "credit_en": "Source: Mutopia Project (https://mutopiaproject.org) / License: Public Domain",
       "items": [
         { "file": "bach/bach_inv_01.mid", "ja": "インヴェンション 第1番 ハ長調 (BWV 772)", "en": "Invention No.1 in C Major (BWV 772)" },
-        "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-40 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
-        "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-40 / https://mutopiaproject.org) / License: CC BY-SA 3.0",
-        { "file": "bach/bach_inv_02.mid", "ja": "インヴェンション 第2番 ハ短調 (BWV 773)", "en": "Invention No.2 in C Minor (BWV 773)" },
+        {
+          "file": "bach/bach_inv_02.mid",
+          "ja": "インヴェンション 第2番 ハ短調 (BWV 773)",
+          "en": "Invention No.2 in C Minor (BWV 773)",
+          "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-40 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
+          "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-40 / https://mutopiaproject.org) / License: CC BY-SA 3.0"
+        },
         { "file": "bach/bach_inv_03.mid", "ja": "インヴェンション 第3番 ニ長調 (BWV 774)", "en": "Invention No.3 in D Major (BWV 774)" },
         { "file": "bach/bach_inv_04.mid", "ja": "インヴェンション 第4番 ニ短調 (BWV 775)", "en": "Invention No.4 in D Minor (BWV 775)" },
         { "file": "bach/bach_inv_05.mid", "ja": "インヴェンション 第5番 変ホ長調 (BWV 776)", "en": "Invention No.5 in E-flat Major (BWV 776)" },
         { "file": "bach/bach_inv_06.mid", "ja": "インヴェンション 第6番 ホ長調 (BWV 777)", "en": "Invention No.6 in E Major (BWV 777)" },
-        "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-159 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
-        "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-159 / https://mutopiaproject.org) / License: CC BY-SA 3.0",
-        { "file": "bach/bach_inv_07.mid", "ja": "インヴェンション 第7番 ホ短調 (BWV 778)", "en": "Invention No.7 in E Minor (BWV 778)" },
+        {
+          "file": "bach/bach_inv_07.mid",
+          "ja": "インヴェンション 第7番 ホ短調 (BWV 778)",
+          "en": "Invention No.7 in E Minor (BWV 778)",
+          "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-159 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
+          "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-159 / https://mutopiaproject.org) / License: CC BY-SA 3.0"
+        },
         { "file": "bach/bach_inv_08.mid", "ja": "インヴェンション 第8番 ヘ長調 (BWV 779)", "en": "Invention No.8 in F Major (BWV 779)" },
         { "file": "bach/bach_inv_09.mid", "ja": "インヴェンション 第9番 ヘ短調 (BWV 780)", "en": "Invention No.9 in F Minor (BWV 780)" },
-        "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-171 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
-        "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-171 / https://mutopiaproject.org) / License: CC BY-SA 3.0",
-        { "file": "bach/bach_inv_10.mid", "ja": "インヴェンション 第10番 ト長調 (BWV 781)", "en": "Invention No.10 in G Major (BWV 781)" },
+        {
+          "file": "bach/bach_inv_10.mid",
+          "ja": "インヴェンション 第10番 ト長調 (BWV 781)",
+          "en": "Invention No.10 in G Major (BWV 781)",
+          "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-171 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
+          "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-171 / https://mutopiaproject.org) / License: CC BY-SA 3.0"
+        },
         { "file": "bach/bach_inv_11.mid", "ja": "インヴェンション 第11番 ト短調 (BWV 782)", "en": "Invention No.11 in G Minor (BWV 782)" },
         { "file": "bach/bach_inv_12.mid", "ja": "インヴェンション 第12番 イ長調 (BWV 783)", "en": "Invention No.12 in A Major (BWV 783)" },
-        "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-174 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
-        "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-174 / https://mutopiaproject.org) / License: CC BY-SA 3.0",
-        { "file": "bach/bach_inv_13.mid", "ja": "インヴェンション 第13番 イ短調 (BWV 784)", "en": "Invention No.13 in A Minor (BWV 784)" },
+        {
+          "file": "bach/bach_inv_13.mid",
+          "ja": "インヴェンション 第13番 イ短調 (BWV 784)",
+          "en": "Invention No.13 in A Minor (BWV 784)",
+          "credit_ja": "出典: Mutopia Project (ID: Mutopia-2008/06/15-174 / https://mutopiaproject.org) / ライセンス: CC BY-SA 3.0",
+          "credit_en": "Source: Mutopia Project (ID: Mutopia-2008/06/15-174 / https://mutopiaproject.org) / License: CC BY-SA 3.0"
+        },
         { "file": "bach/bach_inv_14.mid", "ja": "インヴェンション 第14番 変ロ長調 (BWV 785)", "en": "Invention No.14 in B-flat Major (BWV 785)" },
         { "file": "bach/bach_inv_15.mid", "ja": "インヴェンション 第15番 ロ短調 (BWV 786)", "en": "Invention No.15 in B Minor (BWV 786)" }
       ]
