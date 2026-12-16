@@ -1245,11 +1245,24 @@
       redrawIfPaused();
     }
 
-    langToggleBtn.addEventListener('click', () => {
+    langToggleBtn.addEventListener('click', async () => {
       currentLang = (currentLang === 'ja') ? 'en' : 'ja';
       noteNamingModeSelect.value = (currentLang === 'en') ? 'abc' : 'solfege';
       saveAllPreferences();
       applyLanguageUI();
+      updateMidiStatusDisplay();
+      await refreshSavedSongSelect(savedSongSelect.value);
+
+      // 現在教本ライブラリの曲を選択中なら、上のクレジット表記も即座に言語切り替え
+      const curVal = savedSongSelect.value;
+      if (curVal && curVal.startsWith('__lib__')) {
+        const item = libraryCatalogItems.find(x => x.key === curVal);
+        const creditEl = document.getElementById('songCreditDisplay');
+        if (item && creditEl) {
+          creditEl.textContent = (currentLang === 'en') ? item.creditEn : item.creditJa;
+        }
+      }
+      redrawIfPaused();
     });
 
     function updateMidiStatusDisplay() {
