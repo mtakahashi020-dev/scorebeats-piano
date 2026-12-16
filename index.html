@@ -608,7 +608,7 @@
               <h4>音符デザイン・判定枠スタイル</h4>
               <p>流れてくるノーツの形と判定ラインの枠デザインを変更します</p>
             </div>
-            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
               <select id="noteStyleSelect">
                 <option value="taiko">太鼓の達人風 (二重丸)</option>
                 <option value="standard">標準 (シンプル楕円)</option>
@@ -619,6 +619,7 @@
                 <option value="score_only">譜面枠 (五線譜のみ)</option>
                 <option value="line">縦の判定線のみ</option>
               </select>
+              <label><input type="checkbox" id="blackKeyDiamondChk"> 黒鍵のみひし形(◇)</label>
             </div>
           </div>
           <div class="setting-row">
@@ -640,10 +641,16 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <h4>右手・左手の音符カラー</h4>
-              <p>色覚特性や好みに合わせて音符の色を自由にカスタマイズできます</p>
+              <h4>音符のカラーリング</h4>
+              <p>手ごとの色分けや、ド・ドミソ強調、7色レインボーなど練習に合わせた配色を選べます</p>
             </div>
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+              <select id="noteColorModeSelect">
+                <option value="hand">右手・左手で色分け (標準)</option>
+                <option value="c_red">ドのみ赤・他は統一色</option>
+                <option value="ceg">ド・ミ・ソ強調 (和音基準)</option>
+                <option value="rainbow">ドレミファソラシ7色</option>
+              </select>
               <label>右手色:<input type="color" id="rhColorPicker" value="#ff5555" style="width:26px; height:22px; border:none; background:none; cursor:pointer;"></label>
               <label>左手色:<input type="color" id="lhColorPicker" value="#4a6fa5" style="width:26px; height:22px; border:none; background:none; cursor:pointer;"></label>
               <button id="resetNoteColorsBtn" class="ab-btn">色リセット</button>
@@ -884,6 +891,9 @@
     const keySigSelect = document.getElementById('keySigSelect');
     const clefModeSelect = document.getElementById('clefModeSelect');
     const noteStyleSelect = document.getElementById('noteStyleSelect');
+    // 1. 定数宣言
+    const blackKeyDiamondChk = document.getElementById('blackKeyDiamondChk');
+    const noteColorModeSelect = document.getElementById('noteColorModeSelect');
     const speedSlider = document.getElementById('speedSlider');
     const speedVal = document.getElementById('speedVal');
     const scrollSlider = document.getElementById('scrollSlider');
@@ -1090,15 +1100,15 @@
             <div>
               <h4 style="color:#ffbe0b; margin-bottom:4px;">1. Quick Start & Recommended Environment</h4>
               <p style="color:#cbd5e1;">Select one of the <strong>3 built-in demo songs</strong> or click <strong>"+ Add MIDI"</strong> at the top-left to load any <code>.mid</code> file. Loaded songs are saved automatically in your browser.</p>
-              <p style="color:#94a3b8; font-size:12px; margin-top:4px;">* <strong>Recommended:</strong> PC (Windows / Mac) with Google Chrome or Microsoft Edge. On iPad / tablets / smartphones, Web MIDI connections and some controls may not be supported depending on browser restrictions.</p>
+              <p style="color:#fca5a5; font-size:12px; margin-top:4px;">* <strong>Recommended:</strong> PC (Windows / Mac) with Google Chrome or Microsoft Edge. On iPad / tablets / smartphones, Web MIDI connections and some controls may not be supported due to browser restrictions.</p>
             </div>
             <div>
-              <h4 style="color:#38bdf8; margin-bottom:4px;">2. Controls & Shortcuts</h4>
+              <h4 style="color:#38bdf8; margin-bottom:4px;">2. Controls & Quick Shortcuts</h4>
               <ul style="padding-left:18px; color:#cbd5e1;">
                 <li><strong>Digital Piano (Web MIDI):</strong> Connect via USB/Bluetooth and click the top-right status pill.</li>
                 <li><strong>PC Keyboard (2-Row Layout):</strong> Lower keys <code>Z–M</code> (C3–B3), Upper keys <code>Q–P</code> (C4–E5), <code>←</code>/<code>→</code> to shift octaves.</li>
                 <li><strong>Sustain Pedal:</strong> Hold <code>Space</code> bar (or MIDI sustain pedal) during green pedal bars and release at the end circle.</li>
-                <li><strong>Quick Shortcuts (Can be toggled in ⚙ Settings):</strong><br>
+                <li><strong>Shortcuts (Toggleable in ⚙ Settings):</strong><br>
                   • <strong>Piano:</strong> <code>Pedal + Rightmost Key (C8)</code> to Start/Pause, <code>Pedal + Leftmost Key (A0) ×2</code> to Reset.<br>
                   • <strong>PC:</strong> <code>Enter</code> to Start/Pause, <code>Backspace</code> to Reset.
                 </li>
@@ -1112,8 +1122,26 @@
               </ul>
             </div>
             <div>
-              <h4 style="color:#4ade80; margin-bottom:4px;">4. Useful Options (⚙ Settings)</h4>
-              <p style="color:#cbd5e1;">Customize Dark Mode score, Treble/Bass single-staff view, Right/Left hand solo practice, chord simplification assists, hide demo songs from the list, toggle PC key labels, and timing offset (ms).</p>
+              <h4 style="color:#c084fc; margin-bottom:4px;">4. Note Coloring & Black Key Shapes (⚙ Settings)</h4>
+              <p style="color:#cbd5e1; margin-bottom:6px;">Key guide glow automatically matches your chosen note color theme. Enabling <strong>"Black Keys as Diamonds (◇)"</strong> helps distinguish sharps/flats at a glance during scale or Hanon practice.</p>
+              <div style="background:#141622; border:1px solid #334155; border-radius:8px; padding:8px 12px; font-size:12px; color:#e2e8f0; display:flex; flex-direction:column; gap:5px;">
+                <div><strong>• Hand Split (Default):</strong> <span style="color:#ff5e7e;">● Right Hand</span> / <span style="color:#38bdf8;">● Left Hand</span> (Customizable)</div>
+                <div><strong>• C Only Red:</strong> <span style="color:#ef4444;">● C (Do)</span> / <span style="color:#cbd5e1;">● All other notes (Uniform)</span></div>
+                <div><strong>• C-E-G Accent:</strong> <span style="color:#ef4444;">● C (Do)</span> / <span style="color:#10b981;">● E (Mi)</span> / <span style="color:#3b82f6;">● G (Sol)</span> / <span style="color:#94a3b8;">● Passing notes</span></div>
+                <div><strong>• 7-Color Rainbow (Key-Aware):</strong>
+                  <span style="color:#ef4444;">● C</span>
+                  <span style="color:#f97316;">● D</span>
+                  <span style="color:#eab308;">● E</span>
+                  <span style="color:#22c55e;">● F</span>
+                  <span style="color:#06b6d4;">● G</span>
+                  <span style="color:#3b82f6;">● A</span>
+                  <span style="color:#a855f7;">● B</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h4 style="color:#4ade80; margin-bottom:4px;">5. Other Useful Options (⚙ Settings)</h4>
+              <p style="color:#cbd5e1;">Dark Mode score, Treble/Bass single-staff view, Right/Left hand solo practice, chord simplification assists, hide demo songs from the list, toggle PC key labels on keyboard, and timing offset (ms).</p>
             </div>
           </div>
         ` : `
@@ -1143,7 +1171,25 @@
               </ul>
             </div>
             <div>
-              <h4 style="color:#4ade80; margin-bottom:4px;">4. 便利なカスタマイズ（⚙ 設定）</h4>
+              <h4 style="color:#c084fc; margin-bottom:4px;">4. 音符のカラーリング ＆ 黒鍵ひし形表示（⚙ 設定）</h4>
+              <p style="color:#cbd5e1; margin-bottom:6px;">鍵盤のガイド発光色も選んだ配色に自動連動します。<strong>「黒鍵のみひし形(◇)」</strong>をONにすると、ハノンやスケール練習で黒鍵の位置が一瞬で判別できます。</p>
+              <div style="background:#141622; border:1px solid #334155; border-radius:8px; padding:8px 12px; font-size:12px; color:#e2e8f0; display:flex; flex-direction:column; gap:5px;">
+                <div><strong>・右手・左手で色分け（標準）：</strong> <span style="color:#ff5e7e;">● 右手</span> / <span style="color:#38bdf8;">● 左手</span>（カスタム変更可）</div>
+                <div><strong>・ドのみ赤・他は統一色：</strong> <span style="color:#ef4444;">● ド</span> / <span style="color:#cbd5e1;">● その他の音（統一色）</span></div>
+                <div><strong>・ド・ミ・ソ強調（和音基準）：</strong> <span style="color:#ef4444;">● ド</span> / <span style="color:#10b981;">● ミ</span> / <span style="color:#3b82f6;">● ソ</span> / <span style="color:#94a3b8;">● 経過音</span></div>
+                <div><strong>・ドレミファソラシ7色（調号対応）：</strong>
+                  <span style="color:#ef4444;">● ド</span>
+                  <span style="color:#f97316;">● レ</span>
+                  <span style="color:#eab308;">● ミ</span>
+                  <span style="color:#22c55e;">● ファ</span>
+                  <span style="color:#06b6d4;">● ソ</span>
+                  <span style="color:#3b82f6;">● ラ</span>
+                  <span style="color:#a855f7;">● シ</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h4 style="color:#4ade80; margin-bottom:4px;">5. その他の便利なカスタマイズ（⚙ 設定）</h4>
               <p style="color:#cbd5e1;">ダークモード譜面（白黒反転）、ト音/ヘ音のみの1段表示、片手練習、単音アシスト、デモ曲の非表示設定、鍵盤上のPCキー表記ON/OFF、判定タイミング調整（ms）などを自由に設定できます。</p>
             </div>
           </div>
@@ -1219,6 +1265,8 @@
         waitMode: waitModeChk.checked,
         metro: metroChk.checked,
         metroBeats: metroBeatsSelect.value,
+        blackKeyDiamond: blackKeyDiamondChk ? blackKeyDiamondChk.checked : false,
+        noteColorMode: noteColorModeSelect ? noteColorModeSelect.value : 'hand',
       };
       try {
         const prev = JSON.parse(localStorage.getItem(PREFS_STORAGE_KEY) || '{}');
@@ -1269,6 +1317,8 @@
         if (p.waitMode !== undefined) waitModeChk.checked = Boolean(p.waitMode);
         if (p.metro !== undefined) metroChk.checked = Boolean(p.metro);
         if (p.metroBeats) metroBeatsSelect.value = String(p.metroBeats);
+        if (p.blackKeyDiamond !== undefined && blackKeyDiamondChk) blackKeyDiamondChk.checked = Boolean(p.blackKeyDiamond);
+        if (p.noteColorMode && noteColorModeSelect) noteColorModeSelect.value = p.noteColorMode;
 
         playbackRate = parseFloat(speedSlider.value) || 1.0;
         speedVal.textContent = playbackRate.toFixed(1) + 'x';
@@ -1483,7 +1533,8 @@
       redrawIfPaused();
     });
 
-    [clefModeSelect, noteStyleSelect, noteLengthBarChk, invertScoreChk, noteNameChk, noteNamingModeSelect, barLineChk, forceAllAccidentalsChk, hitFrameStyleSelect, showPressedNotesChk, showPcKeyLabelsChk].forEach(el => {
+    // 即時再描画
+    [clefModeSelect, noteStyleSelect, noteLengthBarChk, invertScoreChk, noteNameChk, noteNamingModeSelect, barLineChk, forceAllAccidentalsChk, hitFrameStyleSelect, showPressedNotesChk, showPcKeyLabelsChk, blackKeyDiamondChk, noteColorModeSelect].forEach(el => {
       if (!el) return;
       el.addEventListener('change', () => {
         saveAllPreferences();
@@ -3593,6 +3644,47 @@
       return { rh, lh };
     }
 
+    // 音階・調号（♯系/♭系）と配色モードに応じたノーツ色を返す
+    function getNoteColorForMidi(midi, isRightHand, noteTime = songTime) {
+      const mode = noteColorModeSelect ? noteColorModeSelect.value : 'hand';
+      const inv = invertScoreChk.checked;
+      const pc = ((midi % 12) + 12) % 12;
+      const keySig = getActiveKeySigAt(noteTime);
+      const isFlatKey = keySig < 0;
+
+      // 調号に応じて 0=ド, 1=レ, 2=ミ, 3=ファ, 4=ソ, 5=ラ, 6=シ の幹音ステップへ変換
+      let diatonicMap;
+      if (isFlatKey) {
+        diatonicMap = new Array(0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6);
+      } else {
+        diatonicMap = new Array(0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6);
+      }
+      const step = diatonicMap[pc];
+      const isBlack = new Array(1, 3, 6, 8, 10).includes(pc);
+
+      if (mode === 'c_red') {
+        if (step === 0) return isBlack ? '#dc2626' : '#ef4444';
+        return inv ? '#e2e8f0' : '#1e293b';
+      }
+
+      if (mode === 'ceg') {
+        if (step === 0) return isBlack ? '#dc2626' : '#ef4444';
+        if (step === 2) return isBlack ? '#059669' : '#10b981';
+        if (step === 4) return isBlack ? '#2563eb' : '#3b82f6';
+        return inv ? '#64748b' : '#94a3b8';
+      }
+
+      if (mode === 'rainbow') {
+        const whiteColors = new Array('#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7');
+        const blackColors = new Array('#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#0891b2', '#2563eb', '#9333ea');
+        return isBlack ? blackColors[step] : whiteColors[step];
+      }
+
+      // 標準：右手・左手で色分け
+      const colors = getActiveNoteColors();
+      return isRightHand ? colors.rh : colors.lh;
+    }
+
     function hexToRgba(hex, alpha) {
       const clean = hex.replace('#', '');
       const num = parseInt(clean, 16);
@@ -3603,11 +3695,14 @@
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
-    function drawSingleNoteShape(x, y, isRightHand, style) {
-      const colors = getActiveNoteColors();
-      const mainColor = isRightHand ? colors.rh : colors.lh;
+    function drawSingleNoteShape(x, y, isRightHand, style, midi = 60) {
+      const mainColor = getNoteColorForMidi(midi, isRightHand);
       const darkColor = invertScoreChk.checked ? '#0f172a' : '#1e293b';
+      const pc = ((midi % 12) + 12) % 12;
+      const isBlackKey = [1, 3, 6, 8, 10].includes(pc);
+      const useDiamond = isBlackKey && blackKeyDiamondChk && blackKeyDiamondChk.checked;
 
+      // 楽譜風（符幹・棒つき）の縦棒描画
       if (style === 'stem') {
         ctx.strokeStyle = mainColor;
         ctx.lineWidth = 2;
@@ -3616,7 +3711,39 @@
         ctx.moveTo(stemUp ? x + 7 : x - 7, y);
         ctx.lineTo(stemUp ? x + 7 : x - 7, stemUp ? y - 26 : y + 26);
         ctx.stroke();
+      }
 
+      // 黒鍵のみひし形（◇）で描画するオプションがONの場合
+      if (useDiamond) {
+        const r = 9.5;
+        ctx.fillStyle = mainColor;
+        ctx.strokeStyle = style === 'taiko' ? '#ffffff' : darkColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y - r);
+        ctx.lineTo(x + r, y);
+        ctx.lineTo(x, y + r);
+        ctx.lineTo(x - r, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        if (style === 'taiko') {
+          const ir = 4.5;
+          ctx.strokeStyle = darkColor;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x, y - ir);
+          ctx.lineTo(x + ir, y);
+          ctx.lineTo(x, y + ir);
+          ctx.lineTo(x - ir, y);
+          ctx.closePath();
+          ctx.stroke();
+        }
+        return;
+      }
+
+      if (style === 'stem') {
         ctx.fillStyle = mainColor;
         ctx.beginPath();
         ctx.ellipse(x, y, 8.5, 6.2, -0.25, 0, Math.PI * 2);
@@ -3934,16 +4061,17 @@
 
         ctx.globalAlpha = !n.isTargetHand ? 0.22 : (n.judged ? 0.35 : 1.0);
 
-        if (showLenBar && n.duration > 0.08) {
-          const barW = Math.max(4, n.duration * pixelsPerSecond);
-          const drawStartX = Math.max(45, x);
-          const drawBarW = (x + barW) - drawStartX;
-          if (drawBarW > 0) {
-            const colors = getActiveNoteColors();
-            ctx.fillStyle = hexToRgba(isRightHand ? colors.rh : colors.lh, 0.28);
-            ctx.fillRect(drawStartX, y - 4, drawBarW, 8);
+          // ① 長さバーの色
+          if (showLenBar && n.duration > 0.08) {
+            const barW = Math.max(4, n.duration * pixelsPerSecond);
+            const drawStartX = Math.max(45, x);
+            const drawBarW = (x + barW) - drawStartX;
+            if (drawBarW > 0) {
+              const noteColor = getNoteColorForMidi(n.midi, isRightHand);
+              ctx.fillStyle = hexToRgba(noteColor, 0.28);
+              ctx.fillRect(drawStartX, y - 4, drawBarW, 8);
+            }
           }
-        }
 
         if (x >= 45) {
         // 正しい楽譜ルールに基づく加線描画（五線の内側やB4・D4などには引かない）
@@ -3977,7 +4105,8 @@
             }
           }
 
-        drawSingleNoteShape(x, y, isRightHand, noteStyle);
+          // ② 音符本体
+          drawSingleNoteShape(x, y, isRightHand, noteStyle, n.midi);
 
           if (pos.accidental) {
             ctx.save();
@@ -4249,14 +4378,15 @@
 
       const guideGlowOn = keyGuideGlowChk.checked;
       const upcomingSet = new Map();
-
       if (guideGlowOn) {
         parsedNotes.forEach(n => {
           if (n.judged || !n.isTargetHand) return;
           const dt = n.time - currentTime;
           if (dt <= guideLeadSec && dt >= -0.08) {
             const prev = upcomingSet.get(n.midi);
-            if (prev === undefined || dt < prev) upcomingSet.set(n.midi, dt);
+            if (prev === undefined || dt < prev.dt) {
+              upcomingSet.set(n.midi, { dt, isRightHand: n.midi >= 60 });
+            }
           }
         });
       }
@@ -4271,13 +4401,16 @@
 
         const isPressed = pressedKeys.has(m);
         const isSustained = sustainedKeys.has(m);
-        const guideDt = upcomingSet.get(m);
-        const isGuide = guideDt !== undefined;
+        const guideInfo = upcomingSet.get(m);
+        const isGuide = guideInfo !== undefined;
 
         let fill = '#ffffff';
         if (isPressed) fill = '#ff9f1c';
         else if (isSustained) fill = '#99f6e4';
-        else if (isGuide) fill = guideDt <= 0.08 ? '#4ade80' : '#bbf7d0';
+        else if (isGuide) {
+          const gColor = getNoteColorForMidi(m, guideInfo.isRightHand);
+          fill = guideInfo.dt <= 0.08 ? gColor : hexToRgba(gColor, 0.35);
+        }
 
         ctx.fillStyle = fill;
         ctx.fillRect(x, kbTop, whiteW, kbH);
@@ -4314,13 +4447,16 @@
         const bx = wx + whiteW - blackW / 2;
         const isPressed = pressedKeys.has(m);
         const isSustained = sustainedKeys.has(m);
-        const guideDt = upcomingSet.get(m);
-        const isGuide = guideDt !== undefined;
+       const guideInfo = upcomingSet.get(m);
+        const isGuide = guideInfo !== undefined;
 
         let fill = '#1e293b';
         if (isPressed) fill = '#f97316';
         else if (isSustained) fill = '#14b8a6';
-        else if (isGuide) fill = guideDt <= 0.08 ? '#22c55e' : '#86efac';
+        else if (isGuide) {
+          const gColor = getNoteColorForMidi(m, guideInfo.isRightHand);
+          fill = guideInfo.dt <= 0.08 ? gColor : hexToRgba(gColor, 0.55);
+        }
 
         ctx.fillStyle = fill;
         ctx.fillRect(bx, kbTop, blackW, blackH);
