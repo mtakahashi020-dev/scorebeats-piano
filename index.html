@@ -387,21 +387,23 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- 1. 一番上のヘッダー（左：MIDI追加 / 中央：本番・練習モード / 右：未接続・記録・言語・設定） -->
+    <!-- 1. 一番上のヘッダー（左：MIDI追加・検索・ソート / 中央：本番・練習 / 右：未接続・記録・言語・ヘルプ・設定） -->
     <header class="header">
       <div class="header-left">
-        <label class="file-btn">+ MIDI追加<input type="file" id="midiFileInput" accept=".mid,.midi"></label>
-        <select id="savedSongSelect" class="song-select">
-          <option value="">-- 保存済み楽曲を選択 --</option>
+        <label class="file-btn" title="MIDIファイルを追加（複数選択可）">+ MIDI追加<input type="file" id="midiFileInput" accept=".mid,.midi" multiple></label>
+        <input type="text" id="songSearchInput" placeholder="🔍 検索..." title="曲名で絞り込み" style="width: 85px; padding: 4px 6px; font-size: 11.5px; background: #1e2030; color: #f8fafc; border: 1px solid #3f4654; border-radius: 5px;">
+        <button id="songSortBtn" class="btn" title="並び順切替 (あいうえお / A-Z)" style="padding: 4px 6px; font-size: 11px;">🔤 A→Z</button>
+        <select id="savedSongSelect" class="song-select" style="width: 135px; min-width: 100px; max-width: 135px;">
+          <option value="">-- 楽曲を選択 --</option>
         </select>
         <button id="deleteSongBtn" class="danger" disabled>削除</button>
       </div>
 
-      <!-- 中央上部：本番モード / 練習モード -->
+      <!-- 中央上部：本番 / 練習 -->
       <div class="header-center">
         <div class="mode-switcher">
-          <button class="mode-btn active" id="modeBtnNormal" data-mode="normal" onclick="switchPlayMode('normal')">本番モード</button>
-          <button class="mode-btn" id="modeBtnPractice" data-mode="practice" onclick="switchPlayMode('practice')">練習モード</button>
+          <button class="mode-btn active" id="modeBtnNormal" data-mode="normal" onclick="switchPlayMode('normal')">本番</button>
+          <button class="mode-btn" id="modeBtnPractice" data-mode="practice" onclick="switchPlayMode('practice')">練習</button>
           <select id="modeSelect" style="display:none;">
             <option value="normal" selected>本番モード (記録あり)</option>
             <option value="practice">練習モード (シーク/A-B/待機)</option>
@@ -409,7 +411,7 @@
         </div>
       </div>
 
-      <!-- 右上：未接続 → 記録 → 言語切替 → 設定 -->
+      <!-- 右上：未接続 → 記録 → 言語切替 → ヘルプ → 設定 -->
       <div class="header-right">
         <button id="midiConnectBtn" class="midi-pill-btn" title="クリックして電子ピアノを接続">
           🎹 <span id="midiStatus">未接続 (PCキー)</span>
@@ -508,6 +510,23 @@
           <p id="resScore" style="font-size: 17px; font-weight:bold; margin: 4px 0;">スコア: 0点</p>
           <p id="resAccuracy" style="font-size: 14px; font-weight:bold; color: #38bdf8; margin: 3px 0;">達成率: 0.0% | 魂ゲージ: 0%</p>
           <p id="resDetail" style="font-size: 13px; color:#ddd; margin: 4px 0;">良: 0 / 可: 0 / 不可: 0 / 最大コンボ: 0</p>
+          <!-- タイミング分析：FAST / LATE 横型ゲージ） -->
+          <div id="timingAnalysisBox" style="margin: 8px auto 6px; padding: 8px 12px; background: #141622; border: 1px solid #334155; border-radius: 8px; max-width: 440px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; margin-bottom:5px;">
+              <span style="color:#38bdf8; font-weight:bold;">◀ FAST: <span id="cntFast">0</span></span>
+              <span id="avgTimingText" style="color:#e2e8f0; font-weight:bold;">平均ズレ: 0ms</span>
+              <span style="color:#f87171; font-weight:bold;">LATE: <span id="cntLate">0</span> ▶</span>
+            </div>
+            <div style="position:relative; height:10px; background:linear-gradient(90deg, rgba(56,189,248,0.35) 0%, rgba(74,222,128,0.45) 50%, rgba(248,113,113,0.35) 100%); border-radius:5px; border:1px solid #475569;">
+              <div style="position:absolute; left:50%; top:-2px; bottom:-2px; width:2px; background:#4ade80; transform:translateX(-50%);"></div>
+              <div id="timingMarker" style="position:absolute; left:50%; top:-3px; width:8px; height:14px; background:#ffbe0b; border:1.5px solid #0f172a; border-radius:3px; transform:translateX(-50%); transition:left 0.3s ease;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:#64748b; margin-top:3px;">
+              <span>-100ms (早い)</span>
+              <span>0ms (JUST)</span>
+              <span>+100ms (遅い)</span>
+            </div>
+          </div>
           <p id="resBestMsg" style="font-size: 13px; color:#77ff77; font-weight:bold; margin: 4px 0;"></p>
           <div class="heatmap-box">
             <div id="heatmapTitleText" style="font-size:12px; color:#cbd5e1; margin-bottom:5px; font-weight:bold;">
@@ -973,6 +992,11 @@
         modeSelect.options[0].textContent = isEn ? 'Normal Mode (Ranked)' : '本番モード (記録あり)';
         modeSelect.options[1].textContent = isEn ? 'Practice Mode (Seek / A-B / Wait)' : '練習モード (シーク/A-B/待機)';
       }
+      // 「本番 / 練習」ボタン用の日英切り替えを追加
+      const mbNormal = document.getElementById('modeBtnNormal');
+      const mbPractice = document.getElementById('modeBtnPractice');
+      if (mbNormal) mbNormal.textContent = isEn ? 'Ranked' : '本番';
+      if (mbPractice) mbPractice.textContent = isEn ? 'Practice' : '練習';
       if (clefModeSelect.options.length >= 3) {
         clefModeSelect.options[0].textContent = isEn ? 'Grand Staff (Treble + Bass)' : '大譜表 (ト音 + ヘ音)';
         clefModeSelect.options[1].textContent = isEn ? 'Treble Clef Only (Right)' : 'ト音記号のみ (右手用)';
@@ -1092,6 +1116,7 @@
       if (helpTitle) helpTitle.textContent = isEn ? '❓ ScoreBeats Piano User Guide' : '❓ ScoreBeats Piano 取扱説明書';
       const helpClose = document.getElementById('closeHelpBtn');
       if (helpClose) helpClose.textContent = isEn ? '✕ Close' : '✕ 閉じる';
+      if (songSearchInput) songSearchInput.placeholder = isEn ? '🔍 Search...' : '🔍 検索...';
 
       const helpBody = document.getElementById('helpModalBody');
       if (helpBody) {
@@ -1099,7 +1124,7 @@
           <div style="display:flex; flex-direction:column; gap:14px;">
             <div>
               <h4 style="color:#ffbe0b; margin-bottom:4px;">1. Quick Start & Recommended Environment</h4>
-              <p style="color:#cbd5e1;">Select one of the <strong>3 built-in demo songs</strong> or click <strong>"+ Add MIDI"</strong> at the top-left to load any <code>.mid</code> file. Loaded songs are saved automatically in your browser.</p>
+              <p style="color:#cbd5e1;">Select one of the <strong>3 built-in demo songs</strong> or click <strong>"+ Add MIDI"</strong> at the top-left to load <code>.mid</code> files (supports multi-file batch import). Loaded songs are saved automatically and can be filtered with the <strong>search bar</strong> or sorted with <strong>A→Z / Z→A</strong>.</p>
               <p style="color:#fca5a5; font-size:12px; margin-top:4px;">* <strong>Recommended:</strong> PC (Windows / Mac) with Google Chrome or Microsoft Edge. On iPad / tablets / smartphones, Web MIDI connections and some controls may not be supported due to browser restrictions.</p>
             </div>
             <div>
@@ -1117,7 +1142,7 @@
             <div>
               <h4 style="color:#fb923c; margin-bottom:4px;">3. Ranked Mode vs. Practice Mode</h4>
               <ul style="padding-left:18px; color:#cbd5e1;">
-                <li><strong>Ranked Mode:</strong> Full playthrough from start to finish. Clear the 75% Soul Gauge line to save your rank, growth graph, and export a <strong>Result Card Image (PNG)</strong>.</li>
+                <li><strong>Ranked Mode:</strong> Full playthrough from start to finish. Clear the 75% Soul Gauge line to save your rank, growth graph, check your <strong>FAST / LATE timing offset gauge</strong>, and export a <strong>Result Card Image (PNG)</strong>.</li>
                 <li><strong>Practice Mode:</strong> Unlocks seek bar, <code>±5s</code> skip, hold rewind/fast-forward, <strong>A-B Loop</strong>, speed control (0.5x–1.5x), and <strong>Wait Mode</strong> (pauses until you press the right key).</li>
               </ul>
             </div>
@@ -1148,7 +1173,7 @@
           <div style="display:flex; flex-direction:column; gap:14px;">
             <div>
               <h4 style="color:#ffbe0b; margin-bottom:4px;">1. 基本の遊び方 ＆ 推奨環境</h4>
-              <p style="color:#cbd5e1;">プルダウンから<strong>内蔵デモ曲3曲</strong>を選ぶか、左上の <strong>「+ MIDI追加」</strong> からお手持ちのMIDIファイル（.mid）を読み込んでください。追加した曲はブラウザ内に自動保存されます。</p>
+              <p style="color:#cbd5e1;">プルダウンから<strong>内蔵デモ曲3曲</strong>を選ぶか、左上の <strong>「+ MIDI追加」</strong> からお手持ちのMIDIファイル（.mid）を読み込んでください（複数ファイルの一括追加にも対応）。追加した曲はブラウザ内に自動保存され、<strong>検索窓での絞り込み</strong>や <strong>A→Z / Z→A の並び替え</strong>ができます。</p>
               <p style="color:#fca5a5; font-size:12px; margin-top:4px;">※ <strong>推奨環境：</strong>PC（Windows / Mac）の Google Chrome または Microsoft Edge。iPad・タブレット・スマートフォンではブラウザの仕様上、電子ピアノ（Web MIDI）接続や一部操作が正常に動作しない場合があります。</p>
             </div>
             <div>
@@ -1166,7 +1191,7 @@
             <div>
               <h4 style="color:#fb923c; margin-bottom:4px;">3. 本番モードと練習モードの違い</h4>
               <ul style="padding-left:18px; color:#cbd5e1;">
-                <li><strong>本番モード：</strong> 最初から最後まで通して演奏し、魂ゲージ75%以上でノルマクリア！ランク・成長グラフの記録や、SNSシェア用の<strong>リザルト画像（PNG）保存</strong>ができます。</li>
+                <li><strong>本番モード：</strong> 最初から最後まで通して演奏し、魂ゲージ75%以上でノルマクリア！ランク・成長グラフの記録、<strong>FAST / LATE タイミングズレ分析ゲージ</strong>の確認、SNSシェア用の<strong>リザルト画像（PNG）保存</strong>ができます。</li>
                 <li><strong>練習モード：</strong> シークバー、<code>↺ 5s</code> / <code>↻ 5s</code> スキップ、長押し巻戻・早送、<strong>A-Bリピート</strong>、速度変更（0.5x〜1.5x）、<strong>待機モード</strong>（正しい鍵盤を押すまで一時停止）が使えます。</li>
               </ul>
             </div>
@@ -1195,6 +1220,7 @@
           </div>
         `;
       }
+
 
       renderTrackListUI();
       updateBestScoreDisplay();
@@ -2296,16 +2322,35 @@
       resetGame();
     }
 
+    let songSortOrder = localStorage.getItem('scorebeats_sort_order') || 'asc'; // 'asc' or 'desc'
+
     async function refreshSavedSongSelect(selectedName) {
       const isEn = currentLang === 'en';
       const names = await getAllSongNamesFromDB();
-      savedSongSelect.innerHTML = `<option value="">${isEn ? '-- Select Song --' : '-- 楽曲を選択 --'}</option>`;
+      const searchInput = document.getElementById('songSearchInput');
+      const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
 
-      // 1. ユーザーが追加した保存済みMIDI曲を一番上に配置
-      const userNames = names.filter(n => !n.startsWith('[Demo] '));
+      savedSongSelect.innerHTML = `<option value="">${
+        query
+          ? (isEn ? `-- Filtered (${query}) --` : `-- 検索中: "${query}" --`)
+          : (isEn ? '-- Select Song --' : '-- 楽曲を選択 --')
+      }</option>`;
+
+      // 1. ユーザーが追加した保存済みMIDI曲（検索フィルタ ＋ あいうえお/A-Z自然順ソート）
+      let userNames = names.filter(n => !n.startsWith('[Demo] '));
+      if (query) {
+        userNames = userNames.filter(n => n.toLowerCase().includes(query));
+      }
+      userNames.sort((a, b) => {
+        const cmp = a.localeCompare(b, 'ja', { numeric: true, sensitivity: 'base' });
+        return songSortOrder === 'asc' ? cmp : -cmp;
+      });
+
       if (userNames.length > 0) {
         const userGroup = document.createElement('optgroup');
-        userGroup.label = isEn ? 'My Saved MIDI Files' : '追加したMIDI楽曲';
+        userGroup.label = isEn
+          ? `My Saved MIDI Files (${userNames.length})`
+          : `追加したMIDI楽曲 (${userNames.length}曲)`;
         userNames.forEach(name => {
           const opt = document.createElement('option');
           opt.value = name;
@@ -2316,25 +2361,31 @@
         savedSongSelect.appendChild(userGroup);
       }
 
-      // 2. 内蔵デモ曲（設定で非表示にされていない場合のみ下に配置）
+      // 2. 内蔵デモ曲（設定で表示ON、かつ検索ワードに一致する場合のみ表示）
       const showDemoChk = document.getElementById('showDemoSongsChk');
       const shouldShowDemo = !showDemoChk || showDemoChk.checked;
       if (shouldShowDemo) {
-        const demoGroup = document.createElement('optgroup');
-        demoGroup.label = isEn ? 'Built-in Demo Songs' : 'デモ曲 (すぐ遊べる)';
-        const demos = [
+        const allDemos = [
           { val: '__demo_twinkle__', label: isEn ? '🎵 Demo 1: Twinkle Star (Easy)' : '🎵 デモ1: きらきら星 (入門)' },
           { val: '__demo_canon__', label: isEn ? '🎹 Demo 2: Canon in C (2-Hand)' : '🎹 デモ2: カノン (両手)' },
           { val: '__demo_elise__', label: isEn ? '🎼 Demo 3: Für Elise' : '🎼 デモ3: エリーゼのために' }
         ];
-        demos.forEach(d => {
-          const opt = document.createElement('option');
-          opt.value = d.val;
-          opt.textContent = d.label;
-          if (d.val === selectedName) opt.selected = true;
-          demoGroup.appendChild(opt);
-        });
-        savedSongSelect.appendChild(demoGroup);
+        const filteredDemos = query
+          ? allDemos.filter(d => d.label.toLowerCase().includes(query))
+          : allDemos;
+
+        if (filteredDemos.length > 0) {
+          const demoGroup = document.createElement('optgroup');
+          demoGroup.label = isEn ? 'Built-in Demo Songs' : 'デモ曲 (すぐ遊べる)';
+          filteredDemos.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d.val;
+            opt.textContent = d.label;
+            if (d.val === selectedName) opt.selected = true;
+            demoGroup.appendChild(opt);
+          });
+          savedSongSelect.appendChild(demoGroup);
+        }
       }
 
       const curVal = savedSongSelect.value;
@@ -2352,6 +2403,30 @@
       }
       midiFileInput.value = '';
     });
+
+    const songSearchInput = document.getElementById('songSearchInput');
+    const songSortBtn = document.getElementById('songSortBtn');
+
+    function updateSortBtnLabel() {
+      if (!songSortBtn) return;
+      songSortBtn.textContent = songSortOrder === 'asc' ? '🔤 A→Z' : '🔤 Z→A';
+    }
+    updateSortBtnLabel();
+
+    if (songSearchInput) {
+      songSearchInput.addEventListener('input', async () => {
+        await refreshSavedSongSelect(savedSongSelect.value);
+      });
+    }
+
+    if (songSortBtn) {
+      songSortBtn.addEventListener('click', async () => {
+        songSortOrder = (songSortOrder === 'asc') ? 'desc' : 'asc';
+        try { localStorage.setItem('scorebeats_sort_order', songSortOrder); } catch (e) {}
+        updateSortBtnLabel();
+        await refreshSavedSongSelect(savedSongSelect.value);
+      });
+    }
 
     savedSongSelect.addEventListener('change', async () => {
       const name = savedSongSelect.value;
@@ -2700,7 +2775,10 @@
       }
 
       if (bestNote) {
-        bestNote.judged = true;
+      // 打鍵判定がヒットした直後
+      bestNote.judged = true;
+      const diffMs = (songTime - bestNote.time) * 1000; // マイナス=早い(FAST), プラス=遅い(LATE)
+      hitTimingDiffsMs.push(diffMs);
         const pos = getNotePosition(midi);
         const totalNotes = Math.max(1, parsedNotes.length);
         const soulGain = 115 / totalNotes;
@@ -2757,6 +2835,7 @@
       lastMetronomeBeatIndex = null;
       sessionPlaySeconds = 0;
       missTimestamps = new Array();
+      hitTimingDiffsMs = [];
       judgeEffects = new Array();
       particles = new Array();
       comboCutin = null;
@@ -3133,10 +3212,52 @@
           : `達成率: ${accuracyPct}% | 魂ゲージ: ${soulPct}%${clearTag}`;
       }
 
+      // ① まず resDetail の3行を完結させる
       document.getElementById('resDetail').textContent = isEn
         ? `GREAT: ${stats.perfect} / GOOD: ${stats.good} / MISS: ${stats.miss} / Max Combo: ${stats.maxCombo}`
         : `良: ${stats.perfect} / 可: ${stats.good} / 不可: ${stats.miss} / 最大コンボ: ${stats.maxCombo}`;
 
+      // ② そのあとにタイミング分析のブロックを置く
+      let fastCount = 0;
+      let lateCount = 0;
+      let sumMs = 0;
+      hitTimingDiffsMs.forEach(ms => {
+        sumMs += ms;
+        if (ms < -25) fastCount++;
+        else if (ms > 25) lateCount++;
+      });
+
+      const avgMs = hitTimingDiffsMs.length > 0 ? Math.round(sumMs / hitTimingDiffsMs.length) : 0;
+      const fastEl = document.getElementById('cntFast');
+      const lateEl = document.getElementById('cntLate');
+      const avgTextEl = document.getElementById('avgTimingText');
+      const markerEl = document.getElementById('timingMarker');
+
+      if (fastEl) fastEl.textContent = String(fastCount);
+      if (lateEl) lateEl.textContent = String(lateCount);
+
+      if (avgTextEl) {
+        if (hitTimingDiffsMs.length === 0) {
+          avgTextEl.textContent = isEn ? 'Avg Offset: --' : '平均ズレ: --';
+        } else {
+          const sign = avgMs > 0 ? '+' : '';
+          let tend = '';
+          if (avgMs <= -15) tend = isEn ? ' (Early)' : ' (早め)';
+          else if (avgMs >= 15) tend = isEn ? ' (Late)' : ' (遅れ気味)';
+          else tend = isEn ? ' (Great!)' : ' (安定)';
+          avgTextEl.textContent = isEn
+            ? `Avg: ${sign}${avgMs}ms${tend}`
+            : `平均ズレ: ${sign}${avgMs}ms${tend}`;
+        }
+      }
+
+      if (markerEl) {
+        const clamped = Math.max(-100, Math.min(100, avgMs));
+        const pct = 50 + (clamped / 100) * 50;
+        markerEl.style.left = `${pct}%`;
+      }
+
+      // ③ そのまま元の処理へ続く
       if (isRankedRun && currentFileName) {
         const prevBest = (getSongHistoryMap()[currentFileName] || {}).bestScore || 0;
         recordSongResult(currentFileName, score, rank, sessionPlaySeconds, missTimestamps);
