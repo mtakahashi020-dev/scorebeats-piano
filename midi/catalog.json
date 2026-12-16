@@ -26,6 +26,8 @@
       "id": "burgmuller",
       "name_ja": "📚 ブルグミュラー (25の練習曲)",
       "name_en": "📚 Burgmüller (25 Easy Studies Op.100)",
+      "credit_ja": "出典: Mutopia Project (https://mutopiaproject.org) / ライセンス: Public Domain",
+      "credit_en": "Source: Mutopia Project (https://mutopiaproject.org) / License: Public Domain",
       "items": [
         { "file": "burgmuller/burg_01.mid", "ja": "1. 素直な心", "en": "1. La Candeur (Sincerity)" },
         { "file": "burgmuller/burg_02.mid", "ja": "2. アラベスク", "en": "2. L'Arabesque" },
