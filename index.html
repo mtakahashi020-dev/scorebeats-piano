@@ -2480,7 +2480,7 @@
       }
 
       // 3. クラシック教本ライブラリ（ハノン・バイエル・ブルグミュラー・ツェルニー・バッハ）
-      if (libraryCatalogItems.length > 0) {
+      if (shouldShowDemo && libraryCatalogItems.length > 0) {
         const filteredLib = query
           ? libraryCatalogItems.filter(it =>
               it.ja.toLowerCase().includes(query) ||
