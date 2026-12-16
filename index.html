@@ -3533,6 +3533,22 @@
         c.font = 'bold 34px sans-serif';
         c.fillText(st.val, sx, 404);
       });
+
+      // FAST / LATE ＆ 平均ズレ（ms）をカードに描画
+      const fastStr = document.getElementById('cntFast')?.textContent || '0';
+      const lateStr = document.getElementById('cntLate')?.textContent || '0';
+      const avgStr = document.getElementById('avgTimingText')?.textContent || '';
+
+      c.font = 'bold 16px "Segoe UI", "Hiragino Sans", sans-serif';
+      c.fillStyle = '#38bdf8';
+      c.fillText(`◀ FAST: ${fastStr}`, 356, 425);
+
+      c.fillStyle = '#f87171';
+      c.fillText(`LATE: ${lateStr} ▶`, 510, 425);
+
+      c.fillStyle = '#e2e8f0';
+      c.fillText(avgStr, 670, 425);
+
       c.restore();
 
       // 7. 苦手区間ヒートマップの転写（下部）
