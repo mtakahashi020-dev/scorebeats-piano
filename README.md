@@ -70,3 +70,10 @@
 * HTML5 Canvas API (Real-time sheet music & 88-key piano rendering)
 * Web MIDI API & Web Audio API
 * IndexedDB & LocalStorage (Client-side MIDI & score persistence)
+
+* ## 📜 Credits & MIDI Licenses / 音源クレジット・ライセンス
+
+Some built-in classical MIDI files in the `midi/` directory are sourced from the **[Mutopia Project](https://mutopiaproject.org)** and are distributed under the **Creative Commons Attribution-ShareAlike 4.0 International License ([CC BY-SA 4.0](https://creativecommons.org))** (or Public Domain, as noted per track in `midi/catalog.json` and in-app upon track selection).
+
+本リポジトリの `midi/` フォルダ内に収録されている一部のクラシックMIDIデータは、**[Mutopia Project](https://mutopiaproject.org)** より入手したものであり、各曲の制作者クレジット表記のもと **Creative Commons 表示-継承 4.0 国際ライセンス（[CC BY-SA 4.0](https://creativecommons.org)）**（またはパブリックドメイン）に従って利用・再配布しています。
+
