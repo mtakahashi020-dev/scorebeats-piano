@@ -811,10 +811,10 @@
             <input type="checkbox" id="pedalJudgeChk" checked>
           </div>
 
-          <!-- デモ曲表示のON/OFF  -->
+          <!-- デモ曲・教本ライブラリをリストに表示のON/OFF  -->
           <div class="setting-row">
             <div class="setting-info">
-              <h4 id="showDemoTitle">デモ曲を楽曲リストに表示</h4>
+              <h4 id="showDemoTitle">デモ曲・教本ライブラリをリストに表示</h4>
               <p id="showDemoDesc">OFFにすると、自分が追加したMIDI楽曲のみがプルダウンに表示されます</p>
             </div>
             <input type="checkbox" id="showDemoSongsChk" checked>
@@ -1120,6 +1120,12 @@
       const helpClose = document.getElementById('closeHelpBtn');
       if (helpClose) helpClose.textContent = isEn ? '✕ Close' : '✕ 閉じる';
       if (songSearchInput) songSearchInput.placeholder = isEn ? '🔍 Search...' : '🔍 検索...';
+
+      // デモ曲・教本ライブラリ表示設定の言語切り替え
+      const showDemoTitleEl = document.getElementById('showDemoTitle');
+      const showDemoDescEl = document.getElementById('showDemoDesc');
+      if (showDemoTitleEl) showDemoTitleEl.textContent = isEn ? 'Show Built-in Demos & Library' : 'デモ曲・教本ライブラリをリストに表示';
+      if (showDemoDescEl) showDemoDescEl.textContent = isEn ? 'When OFF, only your imported MIDI files appear in the dropdown' : 'OFFにすると、自分が追加したMIDI楽曲のみがプルダウンに表示されます';
 
       const helpBody = document.getElementById('helpModalBody');
       if (helpBody) {
