@@ -2324,6 +2324,71 @@
 
     let songSortOrder = localStorage.getItem('scorebeats_sort_order') || 'asc'; // 'asc' or 'desc'
 
+    // クラシック教本ライブラリ（midi/catalog.json）の読み込みと展開
+    let libraryCatalogItems = []; // { key, file, ja, en, catJa, catEn }
+
+    async function loadLibraryCatalog() {
+      try {
+        const res = await fetch('./midi/catalog.json?v=' + Date.now());
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = [];
+        (data.categories || []).forEach(cat => {
+          if (Array.isArray(cat.items)) {
+            cat.items.forEach(it => {
+              list.push({
+                key: '__lib__' + it.file,
+                file: it.file,
+                ja: it.ja,
+                en: it.en,
+                catJa: cat.name_ja,
+                catEn: cat.name_en
+              });
+            });
+          } else if (cat.prefix && cat.count) {
+            for (let i = 1; i <= cat.count; i++) {
+              const numStr = String(i).padStart(cat.pad || 2, '0');
+              const file = `${cat.prefix}${numStr}.mid`;
+              list.push({
+                key: '__lib__' + file,
+                file,
+                ja: (cat.item_ja || '').replace('{n}', i),
+                en: (cat.item_en || '').replace('{n}', i),
+                catJa: cat.name_ja,
+                catEn: cat.name_en
+              });
+            }
+          }
+        });
+        libraryCatalogItems = list;
+      } catch (e) {
+        console.warn('Library catalog not loaded:', e);
+      }
+    }
+
+    async function loadLibrarySongByKey(libKey) {
+      const isEn = currentLang === 'en';
+      const item = libraryCatalogItems.find(x => x.key === libKey);
+      if (!item) return;
+
+      try {
+        const res = await fetch('./midi/' + item.file);
+        if (!res.ok) {
+          alert(isEn
+            ? `MIDI file not uploaded yet:\nmidi/${item.file}\n\nPlease upload this file to your repository!`
+            : `この曲のMIDIファイルはまだアップロードされていません：\nmidi/${item.file}\n\nリポジトリの該当フォルダにMIDIを配置すると再生できるようになります！`
+          );
+          return;
+        }
+        const buf = await res.arrayBuffer();
+        const displayName = isEn ? item.en : item.ja;
+        await loadMidiBuffer(displayName, buf, false);
+        saveAllPreferences({ lastSong: libKey });
+      } catch (err) {
+        alert((isEn ? 'Failed to load MIDI: ' : 'MIDIの読み込みに失敗しました: ') + err.message);
+      }
+    }
+
     async function refreshSavedSongSelect(selectedName) {
       const isEn = currentLang === 'en';
       const names = await getAllSongNamesFromDB();
@@ -2388,8 +2453,40 @@
         }
       }
 
+      // 3. クラシック教本ライブラリ（ハノン・バイエル・ブルグミュラー・ツェルニー・バッハ）
+      if (libraryCatalogItems.length > 0) {
+        const filteredLib = query
+          ? libraryCatalogItems.filter(it =>
+              it.ja.toLowerCase().includes(query) ||
+              it.en.toLowerCase().includes(query) ||
+              it.catJa.toLowerCase().includes(query) ||
+              it.catEn.toLowerCase().includes(query)
+            )
+          : libraryCatalogItems;
+
+        const groupMap = new Map();
+        filteredLib.forEach(it => {
+          const gLabel = isEn ? it.catEn : it.catJa;
+          if (!groupMap.has(gLabel)) groupMap.set(gLabel, []);
+          groupMap.get(gLabel).push(it);
+        });
+
+        groupMap.forEach((items, gLabel) => {
+          const optGroup = document.createElement('optgroup');
+          optGroup.label = gLabel;
+          items.forEach(it => {
+            const opt = document.createElement('option');
+            opt.value = it.key;
+            opt.textContent = isEn ? it.en : it.ja;
+            if (it.key === selectedName) opt.selected = true;
+            optGroup.appendChild(opt);
+          });
+          savedSongSelect.appendChild(optGroup);
+        });
+      }
+
       const curVal = savedSongSelect.value;
-      deleteSongBtn.disabled = (!curVal || curVal.startsWith('__demo_'));
+      deleteSongBtn.disabled = (!curVal || curVal.startsWith('__demo_') || curVal.startsWith('__lib__'));
     }
 
     midiFileInput.addEventListener('change', async (e) => {
@@ -2436,6 +2533,7 @@
       if (name === '__demo_twinkle__') { await loadBuiltInDemo('twinkle'); return; }
       if (name === '__demo_canon__') { await loadBuiltInDemo('canon'); return; }
       if (name === '__demo_elise__') { await loadBuiltInDemo('elise'); return; }
+      if (name.startsWith('__lib__')) { await loadLibrarySongByKey(name); return; }
 
       const rec = await getSongFromDB(name);
       if (rec && rec.buffer) {
@@ -4633,6 +4731,7 @@
 
       try {
         await initSongDB();
+        await loadLibraryCatalog();
         const lastSongName = (savedPrefs && savedPrefs.lastSong) ? savedPrefs.lastSong : '';
         await refreshSavedSongSelect(lastSongName);
         if (lastSongName) {
