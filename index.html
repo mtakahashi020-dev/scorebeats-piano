@@ -4735,7 +4735,10 @@
         const lastSongName = (savedPrefs && savedPrefs.lastSong) ? savedPrefs.lastSong : '';
         await refreshSavedSongSelect(lastSongName);
         if (lastSongName) {
-　　　　if (lastSongName === '__demo_twinkle__') { await loadBuiltInDemo('twinkle'); return; }
+          if (lastSongName === '__demo_twinkle__') { await loadBuiltInDemo('twinkle'); return; }
+          if (lastSongName === '__demo_canon__') { await loadBuiltInDemo('canon'); return; }
+          if (lastSongName === '__demo_elise__') { await loadBuiltInDemo('elise'); return; }
+          if (lastSongName.startsWith('__lib__')) { await loadLibrarySongByKey(lastSongName); return; } // ← 2. ここに追加
           const rec = await getSongFromDB(lastSongName);
           if (rec && rec.buffer) {
             await loadMidiBuffer(rec.name, rec.buffer, false);
