@@ -20,7 +20,7 @@
       "pad": 3,
       "count": 10,
       "item_ja": "バイエル 第{n}番",
-      "item_en": "Beyer No.{n}"
+      "item_en": "Beyer No.{n}",
       "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
       "credit_en": "Data created by: Original (Composition: Public Domain)"
     },
@@ -48,14 +48,20 @@
         { "file": "burgmuller/burg_15.mid", "ja": "15. バラード", "en": "15. Ballade" },
         { "file": "burgmuller/burg_16.mid", "ja": "16. 小さな嘆き", "en": "16. Douce Plainte" },
         { "file": "burgmuller/burg_17.mid", "ja": "17. おしゃべり", "en": "17. Babillarde" },
-        { "file": "burgmuller/burg_18.mid", "ja": "18. 心配", "en": "18. Inquiétude" ,
-      "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
-      "credit_en": "Data created by: Original (Composition: Public Domain)"
-    },
-        { "file": "burgmuller/burg_19.mid", "ja": "19. アヴェ・マリア", "en": "19. Ave Maria" ,
-      "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
-      "credit_en": "Data created by: Original (Composition: Public Domain)"
-    },
+        {
+          "file": "burgmuller/burg_18.mid",
+          "ja": "18. 心配",
+          "en": "18. Inquiétude",
+          "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
+          "credit_en": "Data created by: Original (Composition: Public Domain)"
+        },
+        {
+          "file": "burgmuller/burg_19.mid",
+          "ja": "19. アヴェ・マリア",
+          "en": "19. Ave Maria",
+          "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
+          "credit_en": "Data created by: Original (Composition: Public Domain)"
+        },
         { "file": "burgmuller/burg_20.mid", "ja": "20. タランテラ", "en": "20. Tarentelle" }
       ]
     },
