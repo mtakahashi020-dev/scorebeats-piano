@@ -1838,7 +1838,7 @@
       if (trackSettings.length === 0) {
         trackList.innerHTML = isEn
           ? '<span style="font-size:11px; color:#64748b;">(Tracks appear after loading MIDI)</span>'
-          : '<span style="font-size:11px; color:#64748b;">（楽曲を読み込むと表示されます）</span>';
+          : '<span style="font-size:11px; color:#64748b;">(楽曲を読み込むと表示されます)</span>';
         return;
       }
       const judgeLbl = isEn ? 'Judge' : '判定';
@@ -1847,30 +1847,31 @@
       trackSettings.forEach(t => {
         const div = document.createElement('div');
         div.className = 'track-item';
-
-        const nameSpan = document.createElement('span');
-        nameSpan.style.fontWeight = 'bold';
-        nameSpan.style.color = '#cbd5e1';
-        nameSpan.textContent = t.name;
-
-        const playLbl = document.createElement('label');
-        const playChk = document.createElement('input');
-        playChk.type = 'checkbox';
-        playChk.dataset.tid = String(t.id);
-        playChk.dataset.kind = 'play';
-        playChk.checked = Boolean(t.playTarget);
-        playLbl.append(playChk, ` ${judgeLbl}`);
-
-        const guideLblEl = document.createElement('label');
-        const guideChk = document.createElement('input');
-        guideChk.type = 'checkbox';
-        guideChk.dataset.tid = String(t.id);
-        guideChk.dataset.kind = 'guide';
-        guideChk.checked = Boolean(t.guideSound);
-        guideLblEl.append(guideChk, ` ${guideLbl}`);
-
-        div.append(nameSpan, playLbl, guideLblEl);
+        const handOptAuto = isEn ? 'C4 Auto' : 'C4自動';
+        const handOptRh = isEn ? 'Right' : '右手';
+        const handOptLh = isEn ? 'Left' : '左手';
+        div.innerHTML = `
+          <span style="font-weight:bold; color:#cbd5e1;">${t.name}</span>
+          <select data-tid="${t.id}" class="track-hand-sel" style="padding:2px 4px; font-size:11px;">
+            <option value="auto" ${t.hand === 'auto' ? 'selected' : ''}>${handOptAuto}</option>
+            <option value="right" ${t.hand === 'right' ? 'selected' : ''}>${handOptRh}</option>
+            <option value="left" ${t.hand === 'left' ? 'selected' : ''}>${handOptLh}</option>
+          </select>
+          <label><input type="checkbox" data-tid="${t.id}" data-kind="play" ${t.playTarget ? 'checked' : ''}> ${judgeLbl}</label>
+          <label><input type="checkbox" data-tid="${t.id}" data-kind="guide" ${t.guideSound ? 'checked' : ''}> ${guideLbl}</label>
+        `;
         trackList.appendChild(div);
+      });
+
+      trackList.querySelectorAll('.track-hand-sel').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const tid = parseInt(sel.dataset.tid, 10);
+          const target = trackSettings.find(x => x.id === tid);
+          if (!target) return;
+          target.hand = sel.value;
+          applyTracksAndAssist();
+          redrawIfPaused();
+        });
       });
 
       trackList.querySelectorAll('input[type="checkbox"]').forEach(chk => {
@@ -1888,6 +1889,14 @@
           redrawIfPaused();
         });
       });
+    }
+
+    // トラック割り当て（右手/左手）またはC4基準から、その音符が右手かどうかを返す
+    function isNoteRightHand(n) {
+      const tr = trackSettings.find(t => t.id === n.track);
+      if (tr && tr.hand === 'right') return true;
+      if (tr && tr.hand === 'left') return false;
+      return n.midi >= 60; // 'auto'（1トラックMIDI等）のときは従来通りC4基準
     }
 
     function applyTracksAndAssist() {
@@ -1910,8 +1919,8 @@
         const beatSec = 60 / (baseBpm || 120);
 
         grouped.forEach(group => {
-          const lefts = group.filter(n => n.midi < 60).sort((a, b) => a.midi - b.midi);
-          const rights = group.filter(n => n.midi >= 60).sort((a, b) => b.midi - a.midi);
+        const lefts = group.filter(n => !isNoteRightHand(n)).sort((a, b) => a.midi - b.midi);
+        const rights = group.filter(n => isNoteRightHand(n)).sort((a, b) => b.midi - a.midi);
 
           if (lhMode === 'single' && lefts.length > 0) {
             reduced.push(lefts[0]);
@@ -1946,7 +1955,7 @@
       });
 
       parsedNotes = deduped.map((n, idx) => {
-        const isRight = n.midi >= 60;
+        const isRight = isNoteRightHand(n);
         const isTargetHand = (handFilter === 'both')
           || (handFilter === 'right' && isRight)
           || (handFilter === 'left' && !isRight);
@@ -2235,14 +2244,27 @@
         });
 
         if (noteCountInTrack > 0) {
+          const trackNotes = notesOut.filter(n => n.track === tr.id);
+          const avgMidi = trackNotes.reduce((sum, n) => sum + n.midi, 0) / trackNotes.length;
           tracksMeta.push({
             id: tr.id,
             name: tr.name,
             playTarget: true,
-            guideSound: true
+            guideSound: true,
+            avgMidi: avgMidi,
+            hand: 'auto'
           });
         }
       });
+
+      // 音符トラックが2つ以上ある場合は、平均音高が高いトラックを右手、低いトラックを左手に自動割り当て
+      if (tracksMeta.length >= 2) {
+        const sortedByPitch = [...tracksMeta].sort((a, b) => b.avgMidi - a.avgMidi);
+        const highestTrackId = sortedByPitch[0].id;
+        tracksMeta.forEach(tr => {
+          tr.hand = (tr.id === highestTrackId) ? 'right' : 'left';
+        });
+      }
 
       notesOut.sort((a, b) => a.time - b.time);
       pedalsOut.sort((a, b) => a.startTime - b.startTime);
@@ -4049,7 +4071,7 @@
       return `${names[pc]}${oct}`;
     }
 
-    function getNotePosition(midi, noteTime = songTime) {
+    function getNotePosition(midi, noteTime = songTime, forceRightHand = null) {
       const clefMode = clefModeSelect.value;
       const keySig = getActiveKeySigAt(noteTime);
       const isFlatKey = keySig < 0;
@@ -4098,7 +4120,8 @@
       if (clefMode === 'bass') {
         return { y: SINGLE_STAFF_TOP_Y - LINE_SPACING - stepFromC4 * halfStep, staff: 'bass_single', stepFromC4, accidental };
       }
-      if (midi >= 60) {
+      const useTreble = (forceRightHand !== null) ? forceRightHand : (midi >= 60);
+      if (useTreble) {
         return { y: TREBLE_TOP_Y + 5 * LINE_SPACING - stepFromC4 * halfStep, staff: 'treble', stepFromC4, accidental };
       } else {
         return { y: BASS_TOP_Y - LINE_SPACING - stepFromC4 * halfStep, staff: 'bass', stepFromC4, accidental };
@@ -4518,14 +4541,14 @@
       const showLenBar = noteLengthBarChk.checked;
       const showNoteName = noteNameChk.checked;
 
-      parsedNotes.forEach(n => {
-        const x = HIT_LINE_X + (n.time - currentTime) * pixelsPerSecond;
-        const noteEndX = x + n.duration * pixelsPerSecond;
-        if (noteEndX < 45 || x > W + 30) return;
+        parsedNotes.forEach(n => {
+          const x = HIT_LINE_X + (n.time - currentTime) * pixelsPerSecond;
+          const noteEndX = x + n.duration * pixelsPerSecond;
+          if (noteEndX < 45 || x > W + 30) return;
 
-        const pos = getNotePosition(n.midi, n.time);
-        const y = pos.y;
-        const isRightHand = n.midi >= 60;
+          const isRightHand = isNoteRightHand(n);
+          const pos = getNotePosition(n.midi, n.time, isRightHand);
+          const y = pos.y;
 
         ctx.globalAlpha = !n.isTargetHand ? 0.22 : (n.judged ? 0.35 : 1.0);
 
@@ -4853,7 +4876,7 @@
           if (dt <= guideLeadSec && dt >= -0.08) {
             const prev = upcomingSet.get(n.midi);
             if (prev === undefined || dt < prev.dt) {
-              upcomingSet.set(n.midi, { dt, isRightHand: n.midi >= 60 });
+              upcomingSet.set(n.midi, { dt, isRightHand: isNoteRightHand(n) });
             }
           }
         });
