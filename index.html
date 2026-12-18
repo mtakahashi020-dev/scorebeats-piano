@@ -390,7 +390,7 @@
     <!-- 1. 一番上のヘッダー（左：MIDI追加・検索・ソート / 中央：本番・練習 / 右：未接続・記録・言語・ヘルプ・設定） -->
     <header class="header">
       <div class="header-left">
-        <label class="file-btn" title="MIDIファイルを追加（複数選択可）"><span id="addMidiBtnText">+ MIDI追加</span><input type="file" id="midiFileInput" accept=".mid,.midi" multiple></label>
+        <label class="file-btn" title="MIDI / MusicXMLファイルを追加（複数選択可）"><span id="addMidiBtnText">+ MIDI / XML追加</span><input type="file" id="midiFileInput" accept=".mid,.midi,.musicxml,.xml,.mxl" multiple></label>
         <input type="text" id="songSearchInput" placeholder="🔍 検索..." title="曲名で絞り込み" style="width: 85px; padding: 4px 6px; font-size: 11.5px; background: #1e2030; color: #f8fafc; border: 1px solid #3f4654; border-radius: 5px;">
         <button id="songSortBtn" class="btn" title="並び順切替 (あいうえお / A-Z)" style="padding: 4px 6px; font-size: 11px;">🔤 A→Z</button>
         <select id="savedSongSelect" class="song-select" style="width: 135px; min-width: 100px; max-width: 135px;">
@@ -1446,8 +1446,8 @@
         const lowOct = 3 + pcOctaveShift;
         const highOct = 5 + pcOctaveShift;
         midiStatus.textContent = isEn
-          ? `No MIDI (C${lowOct}~E${highOct})`
-          : `未接続 (C${lowOct}~E${highOct})`;
+          ? `No MIDI`
+          : `未接続 `;
       }
     }
 
@@ -2048,7 +2048,6 @@
       return normalizePedalIntervals(rawList);
     }
 
-
     autoGenPedalBtn.addEventListener('click', () => {
       const gen = generateAutoPedals(parsedNotes.length > 0 ? parsedNotes : rawNotes);
       parsedPedals = gen;
@@ -2065,6 +2064,269 @@
       updatePedalUI();
       redrawIfPaused();
     });
+
+    // 圧縮MusicXML (.mxl) を外部ライブラリなしで解凍して parseMusicXml に渡す
+    async function parseCompressedMxl(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      let pos = 0;
+
+      // ZIPのローカルファイルヘッダ (0x04034b50 = "PK\x03\x04") を順番に走査
+      while (pos + 30 <= bytes.length) {
+        const sig = view.getUint32(pos, true);
+        if (sig !== 0x04034b50) break;
+
+        const flags = view.getUint16(pos + 6, true);
+        const method = view.getUint16(pos + 8, true); // 0 = 無圧縮(Stored), 8 = Deflate圧縮
+        let compSize = view.getUint32(pos + 18, true);
+        const nameLen = view.getUint16(pos + 26, true);
+        const extraLen = view.getUint16(pos + 28, true);
+
+        const nameBytes = bytes.slice(pos + 30, pos + 30 + nameLen);
+        const entryName = new TextDecoder('utf-8').decode(nameBytes);
+        const dataStart = pos + 30 + nameLen + extraLen;
+
+        // Data Descriptor (bit 3) によりヘッダ内のサイズが0になっている場合のフォールバック
+        if ((flags & 0x0008) !== 0 && compSize === 0) {
+          let scan = dataStart;
+          while (scan + 4 <= bytes.length) {
+            const s = view.getUint32(scan, true);
+            if (s === 0x08074b50 || s === 0x04034b50 || s === 0x02014b50) break;
+            scan++;
+          }
+          compSize = scan - dataStart;
+        }
+
+        const dataEnd = Math.min(bytes.length, dataStart + compSize);
+
+        // META-INF/container.xml 以外の .xml / .musicxml ファイルを本体として抽出
+        const isScoreXml = /\.(xml|musicxml)$/i.test(entryName) && !/^META-INF\//i.test(entryName);
+        if (isScoreXml && dataEnd > dataStart) {
+          const compressedSlice = bytes.slice(dataStart, dataEnd);
+          let xmlBuffer;
+
+          if (method === 0) {
+            xmlBuffer = compressedSlice.buffer;
+          } else if (method === 8) {
+            if (typeof DecompressionStream === 'undefined') {
+              throw new Error('このブラウザは .mxl の解凍（DecompressionStream）に対応していません');
+            }
+            const ds = new DecompressionStream('deflate-raw');
+            const writer = ds.writable.getWriter();
+            writer.write(compressedSlice);
+            writer.close();
+            xmlBuffer = await new Response(ds.readable).arrayBuffer();
+          } else {
+            throw new Error(`未対応のZIP圧縮方式です (method=${method})`);
+          }
+
+          return parseMusicXml(xmlBuffer);
+        }
+
+        pos = dataEnd;
+        // Data Descriptor が直後にある場合は16バイトスキップ
+        if ((flags & 0x0008) !== 0 && pos + 16 <= bytes.length && view.getUint32(pos, true) === 0x08074b50) {
+          pos += 16;
+        }
+      }
+
+      throw new Error('.mxl ファイル内に楽譜XMLが見つかりませんでした');
+    }
+
+    // MusicXML (.musicxml / .xml) パーサー（大譜表のStaff 1=右手 / Staff 2=左手 完全分離対応）
+    function parseMusicXml(arrayBuffer) {
+      const text = new TextDecoder('utf-8').decode(arrayBuffer);
+      const xml = new DOMParser().parseFromString(text, 'text/xml');
+      if (xml.querySelector('parsererror')) {
+        throw new Error('Invalid MusicXML format');
+      }
+
+      const stepMap = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      const notesOut = [];
+      const pedalsOut = [];
+      const keySigEvents = [];
+      let detectedBpm = 120;
+      let detectedBeats = 4;
+      let detectedKeySig = null;
+
+      // score-partwise の全パートを走査（通常ピアノ譜は P1 に Staff 1 & 2 が入っている）
+      const parts = xml.querySelectorAll('part');
+      let maxEnd = 5;
+
+      parts.forEach((part, pIdx) => {
+        let divisions = 1;
+        let currentBpm = detectedBpm;
+        let curTimeSec = 0;
+        let lastNoteStartSec = 0;
+        let lastNoteDurSec = 0;
+        let pedalStartSec = null;
+
+        // タイ（tie）で繋がった音符の連結用マップ（key: "staff_midi"）
+        const activeTies = new Map();
+
+        const measures = part.querySelectorAll('measure');
+        measures.forEach(measure => {
+          // テンポ指示 (<sound tempo="..."> や <per-minute>)
+          const soundEl = measure.querySelector('sound[tempo]');
+          if (soundEl) {
+            const tVal = parseFloat(soundEl.getAttribute('tempo'));
+            if (!isNaN(tVal) && tVal > 0) {
+              currentBpm = Math.round(tVal);
+              if (pIdx === 0 && curTimeSec === 0) detectedBpm = currentBpm;
+            }
+          }
+
+          // 属性 (<divisions>, <key><fifths>, <time><beats>)
+          const attr = measure.querySelector('attributes');
+          if (attr) {
+            const divEl = attr.querySelector('divisions');
+            if (divEl) divisions = Math.max(1, parseInt(divEl.textContent, 10) || 1);
+
+            const fifthsEl = attr.querySelector('key > fifths');
+            if (fifthsEl) {
+              const sf = Math.max(-5, Math.min(5, parseInt(fifthsEl.textContent, 10) || 0));
+              if (detectedKeySig === null) detectedKeySig = sf;
+              keySigEvents.push({ time: curTimeSec, keySig: sf });
+            }
+
+            const beatsEl = attr.querySelector('time > beats');
+            if (beatsEl && curTimeSec === 0) {
+              const b = parseInt(beatsEl.textContent, 10);
+              if (b >= 1 && b <= 12) detectedBeats = b;
+            }
+          }
+
+          // 小節内の要素（<note>, <backup>, <forward>, <direction>）を順番に処理
+          Array.from(measure.children).forEach(el => {
+            const tag = el.tagName;
+
+            if (tag === 'direction') {
+              const sEl = el.querySelector('sound[tempo]');
+              if (sEl) {
+                const tVal = parseFloat(sEl.getAttribute('tempo'));
+                if (!isNaN(tVal) && tVal > 0) currentBpm = Math.round(tVal);
+              }
+              const pedEl = el.querySelector('direction-type > pedal');
+              if (pedEl) {
+                const pType = pedEl.getAttribute('type');
+                if (pType === 'start' && pedalStartSec === null) {
+                  pedalStartSec = curTimeSec;
+                } else if (pType === 'stop' && pedalStartSec !== null) {
+                  if (curTimeSec - pedalStartSec >= 0.08) {
+                    pedalsOut.push({ startTime: pedalStartSec, endTime: curTimeSec });
+                  }
+                  pedalStartSec = null;
+                } else if (pType === 'change' && pedalStartSec !== null) {
+                  if (curTimeSec - pedalStartSec >= 0.08) {
+                    pedalsOut.push({ startTime: pedalStartSec, endTime: curTimeSec });
+                  }
+                  pedalStartSec = curTimeSec;
+                }
+              }
+              return;
+            }
+
+            if (tag === 'backup') {
+              const durDiv = parseInt(el.querySelector('duration')?.textContent, 10) || 0;
+              const sec = (durDiv / divisions) * (60 / currentBpm);
+              curTimeSec = Math.max(0, curTimeSec - sec);
+              return;
+            }
+
+            if (tag === 'forward') {
+              const durDiv = parseInt(el.querySelector('duration')?.textContent, 10) || 0;
+              const sec = (durDiv / divisions) * (60 / currentBpm);
+              curTimeSec += sec;
+              return;
+            }
+
+            if (tag === 'note') {
+              const isGrace = el.querySelector('grace') !== null;
+              const isChord = el.querySelector('chord') !== null;
+              const isRest = el.querySelector('rest') !== null;
+              const durDiv = parseInt(el.querySelector('duration')?.textContent, 10) || 0;
+              const durSec = isGrace ? 0.08 : (durDiv / divisions) * (60 / currentBpm);
+
+              const noteStart = isChord ? lastNoteStartSec : curTimeSec;
+              if (!isChord && !isGrace) {
+                lastNoteStartSec = curTimeSec;
+                lastNoteDurSec = durSec;
+                curTimeSec += durSec;
+              }
+
+              if (isRest) return;
+
+              const pitchEl = el.querySelector('pitch');
+              if (!pitchEl) return;
+
+              const stepStr = (pitchEl.querySelector('step')?.textContent || 'C').trim().toUpperCase();
+              const alter = parseInt(pitchEl.querySelector('alter')?.textContent, 10) || 0;
+              const octave = parseInt(pitchEl.querySelector('octave')?.textContent, 10) || 4;
+              const midi = (octave + 1) * 12 + (stepMap[stepStr] ?? 0) + alter;
+
+              // 大譜表のスタッフ番号（1 = ト音/右手, 2 = ヘ音/左手）
+              const staffNum = parseInt(el.querySelector('staff')?.textContent, 10) || (pIdx === 0 ? 1 : 2);
+              const trackId = (pIdx * 2) + (staffNum - 1); // 0=右手スタッフ, 1=左手スタッフ
+
+              // タイ（<tie type="start"> / <tie type="stop">）の処理
+              const ties = Array.from(el.querySelectorAll('tie')).map(t => t.getAttribute('type'));
+              const hasTieStop = ties.includes('stop');
+              const hasTieStart = ties.includes('start');
+              const tieKey = `${trackId}_${midi}`;
+
+              if (hasTieStop && activeTies.has(tieKey)) {
+                const prevNote = activeTies.get(tieKey);
+                prevNote.duration += Math.max(0.05, durSec);
+                if (!hasTieStart) activeTies.delete(tieKey);
+                if (prevNote.time + prevNote.duration > maxEnd) maxEnd = prevNote.time + prevNote.duration;
+                return;
+              }
+
+              const finalDur = Math.max(0.06, durSec);
+              const noteObj = {
+                midi: Math.max(21, Math.min(108, midi)),
+                time: noteStart,
+                duration: finalDur,
+                track: trackId
+              };
+              notesOut.push(noteObj);
+
+              if (hasTieStart) {
+                activeTies.set(tieKey, noteObj);
+              }
+              if (noteStart + finalDur > maxEnd) maxEnd = noteStart + finalDur;
+            }
+          });
+        });
+      });
+
+      notesOut.sort((a, b) => a.time - b.time);
+      pedalsOut.sort((a, b) => a.startTime - b.startTime);
+
+      // トラックメタ生成（Staff 1 = 右手 'right' / Staff 2 = 左手 'left' に確定割り当て）
+      const trackIds = Array.from(new Set(notesOut.map(n => n.track))).sort((a, b) => a - b);
+      const tracksMeta = trackIds.map(tid => {
+        const isRight = (tid % 2 === 0);
+        return {
+          id: tid,
+          name: isRight ? 'Staff 1 (Right)' : 'Staff 2 (Left)',
+          playTarget: true,
+          guideSound: true,
+          avgMidi: isRight ? 72 : 48,
+          hand: isRight ? 'right' : 'left'
+        };
+      });
+
+      return {
+        notes: notesOut,
+        pedals: pedalsOut,
+        tracks: tracksMeta,
+        bpm: detectedBpm || 120,
+        beats: detectedBeats,
+        keySig: detectedKeySig,
+        duration: maxEnd + 1.5
+      };
+    }
 
     function parseStandardMidi(arrayBuffer) {
       const data = new Uint8Array(arrayBuffer);
@@ -2498,7 +2760,15 @@
       const creditEl = document.getElementById('songCreditDisplay');
       if (creditEl) creditEl.style.display = 'none';
 
-      const parsed = parseStandardMidi(arrayBuffer);
+      let parsed;
+      if (/\.mxl$/i.test(fileName)) {
+        parsed = await parseCompressedMxl(arrayBuffer);
+      } else if (/\.(musicxml|xml)$/i.test(fileName)) {
+        parsed = parseMusicXml(arrayBuffer);
+      } else {
+        parsed = parseStandardMidi(arrayBuffer);
+      }
+
       currentFileName = fileName;
       rawNotes = parsed.notes;
       rawPedals = parsed.pedals;
@@ -2742,13 +3012,15 @@
     }
 
     midiFileInput.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      try {
-        const buf = await file.arrayBuffer();
-        await loadMidiBuffer(file.name, buf, true);
-      } catch (err) {
-        alert('MIDIファイルの読み込みに失敗しました: ' + err.message);
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      for (const file of files) {
+        try {
+          const buf = await file.arrayBuffer();
+          await loadMidiBuffer(file.name, buf, true);
+        } catch (err) {
+          alert(`読み込みに失敗しました (${file.name}): ` + err.message);
+        }
       }
       midiFileInput.value = '';
     });
