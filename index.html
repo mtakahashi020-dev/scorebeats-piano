@@ -477,6 +477,11 @@
         </div>
       </div>
 
+        <!-- クラシックモード用：コンパクト小節カウンター -->
+        <span id="classicProgressWrap" class="badge" style="display:none; color:#7dd3fc; border-color:#3b82f6;">
+          <span id="classicMeasureText">小節: 1 / --</span>
+        </span>
+
       <div class="score-area">
         <span class="pedal-ind" id="pedalInd">PEDAL</span>
         <span id="bpmDisp" style="font-size: 12px; color: var(--text-muted);">テンポ: -- BPM</span>
@@ -507,8 +512,37 @@
         </div>
 
         <!-- リザルトモーダル -->
-        <div id="resultModal" class="modal-overlay" style="min-width: 480px;">
+        <div id="resultModal" class="modal-overlay" style="width: 540px; max-width: 96vw; transition: width 0.2s ease;">
           <h2 id="resHeaderTitle">演奏結果 (リザルト)</h2>
+
+          <!-- ここから追加：基本リザルト / 詳細分析 切り替えタブ -->
+          <div style="display:flex; justify-content:center; gap:6px; margin: 6px 0 8px;">
+            <button id="resTabBasicBtn" class="tab-btn active" style="padding:5px 14px; border-radius:6px; background:#3b82f6; color:#fff;" onclick="switchResultTab(0)">📊 基本リザルト</button>
+            <button id="resTabDetailBtn" class="tab-btn" style="padding:5px 14px; border-radius:6px; background:#1e293b; color:#94a3b8;" onclick="switchResultTab(1)">🔬 詳細分析</button>
+            <button id="resTabGrowthBtn" class="tab-btn" style="padding:5px 12px; border-radius:6px; background:#1e293b; color:#94a3b8;" onclick="switchResultTab(2)">📈 成長推移</button>
+          </div>
+
+          <!-- タブ2：成長推移（過去10回分のスコア・リズム安定度・音量バランス） -->
+          <div id="resPaneGrowth" style="display:none; text-align:left; margin-top:4px;">
+            <div style="background:#141622; border:1px solid #334155; border-radius:8px; padding:10px 12px;">
+              <!-- サブ切り替えタブ -->
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                <div style="display:flex; gap:4px;">
+                  <button id="gSubScoreBtn" style="padding:4px 10px; font-size:11px; border-radius:5px; background:#ffbe0b; color:#111; font-weight:bold;" onclick="switchGrowthSubTab('score')">🏆 スコア推移</button>
+                  <button id="gSubStabBtn" style="padding:4px 10px; font-size:11px; border-radius:5px; background:#1e293b; color:#94a3b8;" onclick="switchGrowthSubTab('stability')">⏱ リズム安定度</button>
+                  <button id="gSubBalBtn" style="padding:4px 10px; font-size:11px; border-radius:5px; background:#1e293b; color:#94a3b8;" onclick="switchGrowthSubTab('balance')">🎹 音量バランス</button>
+                </div>
+                <span id="resGrowthSubCaption" style="font-size:11px; color:#94a3b8;">直近30回の本番記録</span>
+              </div>
+
+              <canvas id="resGrowthCanvas" width="780" height="220" style="width:100%; border-radius:6px; background:#0f111a; border:1px solid #262b40; display:block;"></canvas>
+              <div id="resGrowthNoteText" style="font-size:11px; color:#cbd5e1; margin-top:6px; text-align:center;"></div>
+            </div>
+          </div>
+
+          <!-- タブ0：基本リザルト（今までの表示そのまま） -->
+          <div id="resPaneBasic">
+
           <div id="resConditionBadges" style="display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin:6px 0 4px 0;"></div>
           <div class="rank-text" id="resRank">S</div>
           <p id="resScore" style="font-size: 17px; font-weight:bold; margin: 4px 0;">スコア: 0点</p>
@@ -540,11 +574,64 @@
             <div id="weakZoneText" style="font-size:11px; color:#fca5a5; margin-top:4px;"></div>
             <button id="practiceWeakBtn" class="ab-btn" style="margin-top:6px; display:none;">この苦手区間をA-Bリピートで練習する</button>
           </div>
+
+          <!-- タブ0終了 ＆ タブ1（詳細分析：2指標サマリー＋2段同期チャート） -->
+          </div>
+
+          <div id="resPaneDetail" style="display:none; text-align:left; margin-top:4px;">
+            <!-- 2指標サマリーカード -->
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+              <div style="background:#141622; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+                <div id="statStabilityTitle" style="font-size:11px; color:#94a3b8; font-weight:bold;">⏱ リズム安定度（ブレ幅）</div>
+                <div id="statStabilityVal" style="font-size:16px; font-weight:bold; color:#38bdf8; margin:2px 0;">±0ms</div>
+                <div id="statStabilitySub" style="font-size:11px; color:#cbd5e1;">--</div>
+              </div>
+              <div id="statBalanceCard" style="background:#141622; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+                <div id="statBalanceTitle" style="font-size:11px; color:#94a3b8; font-weight:bold;">🎹 メロディバランス（右手 vs 左手）</div>
+                <div id="statBalanceVal" style="font-size:16px; font-weight:bold; color:#f472b6; margin:2px 0;">--</div>
+                <div id="statBalanceSub" style="font-size:11px; color:#cbd5e1;">--</div>
+              </div>
+
+              <!-- ここから追加：3枚目（強弱レンジ・粒立ち）＆ 4枚目（ペダル精度） -->
+              <div id="statRangeCard" style="background:#141622; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+                <div id="statRangeTitle" style="font-size:11px; color:#94a3b8; font-weight:bold;">🎚 強弱レンジ（粒立ち）</div>
+                <div id="statRangeVal" style="font-size:16px; font-weight:bold; color:#a78bfa; margin:2px 0;">--</div>
+                <div id="statRangeSub" style="font-size:11px; color:#cbd5e1;">--</div>
+              </div>
+              <div id="statPedalCard" style="background:#141622; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+                <div id="statPedalTitle" style="font-size:11px; color:#94a3b8; font-weight:bold;">🦶 ペダル精度</div>
+                <div id="statPedalVal" style="font-size:16px; font-weight:bold; color:#2dd4bf; margin:2px 0;">--</div>
+                <div id="statPedalSub" style="font-size:11px; color:#cbd5e1;">--</div>
+              </div>
+
+            </div>
+
+            <!-- 小節連動・2段同期チャート（マウスホバー/タップ ツールチップ対応） -->
+            <div id="syncChartWrapper" style="position:relative; background:#141622; border:1px solid #334155; border-radius:8px; padding:8px 10px;">
+              <!-- ホバー時に表示されるツールチップ -->
+              <div id="syncChartTooltip" style="display:none; position:absolute; z-index:20; pointer-events:none; background:rgba(15,23,42,0.95); border:1px solid #38bdf8; border-radius:6px; padding:6px 10px; font-size:11px; color:#f1f5f9; box-shadow:0 4px 12px rgba(0,0,0,0.6); white-space:nowrap;"></div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:3px;">
+                <span id="chartTopTitle" style="font-size:11px; font-weight:bold; color:#e2e8f0;">上段：タイミング精度の推移（小節別）</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <button id="toggleTimingModeBtn" onclick="toggleTimingChartMode()" style="padding:2px 8px; font-size:10.5px; border-radius:4px; background:#1e293b; border:1px solid #38bdf8; color:#7dd3fc; cursor:pointer; font-weight:bold;">⏱ グリッド基準 (絶対ズレ)</button>
+                  <span id="chartTopLegend" style="font-size:10px; color:#94a3b8;">●右手 ●左手 ×ミス</span>
+                </div>
+              </div>
+              <canvas id="timingSyncCanvas" width="780" height="125" style="width:100%; border-radius:4px; background:#0f111a; display:block; cursor:crosshair;"></canvas>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin:7px 0 3px;">
+                <span id="chartBotTitle" style="font-size:11px; font-weight:bold; color:#e2e8f0;">下段：ダイナミクス（打鍵の強さ）推移</span>
+                <span id="chartBotLegend" style="font-size:10px; color:#94a3b8;">―右手 ―左手 ▒お手本</span>
+              </div>
+              <canvas id="velocitySyncCanvas" width="780" height="115" style="width:100%; border-radius:4px; background:#0f111a; display:block; cursor:crosshair;"></canvas>
+            </div>
+          </div>
+
           <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:10px;">
             <button id="playAgainBtn" class="btn-play" onclick="closeResultAndReset()">もう一度プレイ</button>
             <button id="copyResultBtn" class="ab-btn" onclick="copyResultText()">📋 結果をコピー</button>
             <button id="downloadResultImgBtn" class="secondary" onclick="downloadResultImage()">🖼 画像を保存</button>
-            <button id="openScoreGraphBtn" class="history-btn" onclick="openHistoryModal()">📈 スコア推移</button>
             <button id="closeResultOnlyBtn" class="secondary" onclick="closeResultModalOnly()">閉じる (×)</button>
           </div>
         </div>
@@ -565,8 +652,8 @@
 
   <!-- 楽曲ライブラリ選択モーダル -->
   <div class="settings-modal-overlay" id="songLibraryModal" onclick="if(event.target===this) closeSongLibraryModal()">
-    <div class="modal-window" style="width: 820px; max-height: 88vh;">
-      <div class="modal-header" style="padding: 12px 18px;">
+    <div class="modal-window" style="width: 820px; height: 84vh; max-height: 88vh;">
+      <div class="modal-header" style="padding: 12px 18px; flex-shrink: 0;">
         <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
           <h3 id="libModalTitle" style="font-size: 16px; color: #ffbe0b;">📚 楽曲ライブラリ選択</h3>
           <span id="libProgressBadge" style="font-size: 12px; background: #1e293b; border: 1px solid #38bdf8; color: #7dd3fc; padding: 3px 10px; border-radius: 999px; font-weight: bold;">進捗: 0 / 0 曲 クリア</span>
@@ -574,11 +661,11 @@
         <button id="closeLibModalBtn" onclick="closeSongLibraryModal()" style="background:#475569; padding:4px 12px;">✕ 閉じる</button>
       </div>
 
-      <!-- ① 教本別カテゴリタブ -->
-      <div id="libCategoryTabs" class="modal-tabs" style="padding: 4px 12px; gap: 4px; overflow-x: auto; flex-wrap: nowrap;"></div>
+      <!-- ① 教本別カテゴリタブ（flex-shrink: 0 で押し潰れ防止） -->
+      <div id="libCategoryTabs" class="modal-tabs" style="padding: 4px 12px; gap: 4px; overflow-x: auto; flex-wrap: nowrap; flex-shrink: 0; min-height: 38px;"></div>
 
-      <!-- ② 難易度・状態フィルタ＆検索バー -->
-      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding: 10px 16px; background: #181a28; border-bottom: 1px solid var(--border-color);">
+      <!-- ② 難易度・状態フィルタ＆検索バー（flex-shrink: 0 で押し潰れ防止） -->
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding: 10px 16px; background: #181a28; border-bottom: 1px solid var(--border-color); flex-shrink: 0;">
         <input type="text" id="libSearchInput" placeholder="🔍 曲名・キーワードで検索..." style="flex:1; min-width: 160px; padding: 6px 10px; font-size: 12.5px; background: #0f111a; color: #f8fafc; border: 1px solid #3f4654; border-radius: 6px;">
         <select id="libLevelFilter" style="font-size: 12px; padding: 5px 8px;">
           <option value="all">難易度: すべて</option>
@@ -602,8 +689,8 @@
         </select>
       </div>
 
-      <!-- ③ 曲リスト一覧 -->
-      <div id="libSongListBody" class="modal-body" style="padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; background: #141622;"></div>
+      <!-- ③ 曲リスト一覧（ここだけが縦スクロールする） -->
+      <div id="libSongListBody" class="modal-body" style="padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; background: #141622; flex: 1; min-height: 0; overflow-y: auto;"></div>
     </div>
   </div>
 
@@ -688,6 +775,21 @@
                 <option value="line">縦の判定線のみ</option>
               </select>
               <label><input type="checkbox" id="blackKeyDiamondChk"> 黒鍵のみひし形(◇)</label>
+            </div>
+          </div>
+          <!-- 表示スタイル（アーケード風 / クラシック風）＆ 打鍵エフェクトON/OFF -->
+          <div class="setting-row">
+            <div class="setting-info">
+              <h4 id="uiThemeTitle">表示スタイル・判定演出</h4>
+              <p id="uiThemeDesc">ゲーム風の華やかな演出と、落ち着いて練習できるクラシックレッスン風を切り替えます</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <select id="uiThemeSelect">
+                <option value="arcade">🎮 アーケード風 (音ゲー・標準)</option>
+                <option value="classic">🎼 クラシック風 (レッスン・集中)</option>
+              </select>
+              <label><input type="checkbox" id="hitParticleChk" checked> <span id="hitParticleLbl">打鍵火花</span></label>
+              <label><input type="checkbox" id="hitRippleChk" checked> <span id="hitRippleLbl">打鍵波紋</span></label>
             </div>
           </div>
           <div class="setting-row">
@@ -873,6 +975,21 @@
             </div>
             <input type="checkbox" id="enableShortcutsChk" checked>
           </div>
+
+          <!-- 練習記録・設定データのバックアップ（JSON保存 / 復元） -->
+          <div class="setting-row">
+            <div class="setting-info">
+              <h4 id="backupTitle">練習記録・データのバックアップ</h4>
+              <p id="backupDesc">スコア履歴・自己ベスト・お気に入り・難易度設定をJSONファイルに保存/復元します</p>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="exportBackupBtn" class="btn-primary" onclick="exportAllUserDataJson()">💾 保存 (JSON)</button>
+              <label class="file-btn" id="importBackupLabel" style="cursor:pointer;">
+                <span id="importBackupText">📂 復元</span>
+                <input type="file" id="importBackupInput" accept=".json" style="display:none;" onchange="importAllUserDataJson(event)">
+              </label>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -943,8 +1060,11 @@
     let isPedalDown = false;
     let judgeEffects = new Array();
     let particles = new Array();
+    let hitRipples = new Array();
     let comboCutin = null;
     let hitTimingDiffsMs = new Array();
+    let hitDetailedLogs = [];
+    let pedalTimingLogs = []; // { diffMs, isHit }
 
     const midiFileInput = document.getElementById('midiFileInput');
     const savedSongSelect = document.getElementById('savedSongSelect');
@@ -975,6 +1095,9 @@
     const guideLeadWrap = document.getElementById('guideLeadWrap');
     const noteLengthBarChk = document.getElementById('noteLengthBarChk');
     const invertScoreChk = document.getElementById('invertScoreChk');
+    const uiThemeSelect = document.getElementById('uiThemeSelect');
+    const hitParticleChk = document.getElementById('hitParticleChk');
+    const hitRippleChk = document.getElementById('hitRippleChk');
     const pedalJudgeChk = document.getElementById('pedalJudgeChk');
     const showDemoSongsChk = document.getElementById('showDemoSongsChk');
     const enableShortcutsChk = document.getElementById('enableShortcutsChk');
@@ -1201,6 +1324,83 @@
       if (closeLibEl) closeLibEl.textContent = isEn ? '✕ Close' : '✕ 閉じる';
       if (libSearchEl) libSearchEl.placeholder = isEn ? '🔍 Search by title...' : '🔍 曲名・キーワードで検索...';
       if (!currentFileName) updateCurrentSongButtonLabel('');
+
+      // バックアップ機能の日英切り替え
+      const backupTitleEl = document.getElementById('backupTitle');
+      const backupDescEl = document.getElementById('backupDesc');
+      const expBtnEl = document.getElementById('exportBackupBtn');
+      const impTxtEl = document.getElementById('importBackupText');
+      if (backupTitleEl) backupTitleEl.textContent = isEn ? 'Backup & Restore Data' : '練習記録・データのバックアップ';
+      if (backupDescEl) backupDescEl.textContent = isEn ? 'Export or restore your score history, best ranks, favorites, and custom levels as JSON' : 'スコア履歴・自己ベスト・お気に入り・難易度設定をJSONファイルに保存/復元します';
+      if (expBtnEl) expBtnEl.textContent = isEn ? '💾 Export (JSON)' : '💾 保存 (JSON)';
+      if (impTxtEl) impTxtEl.textContent = isEn ? '📂 Restore' : '📂 復元';
+
+      // リザルト詳細分析タブ＆チャートの言語切り替え
+      const rTab0 = document.getElementById('resTabBasicBtn');
+      const rTab1 = document.getElementById('resTabDetailBtn');
+      const stTitle = document.getElementById('statStabilityTitle');
+      const blTitle = document.getElementById('statBalanceTitle');
+      const cTop = document.getElementById('chartTopTitle');
+      const cBot = document.getElementById('chartBotTitle');
+      const rngTitle = document.getElementById('statRangeTitle');
+      const pedTitle = document.getElementById('statPedalTitle');
+      const rTab2 = document.getElementById('resTabGrowthBtn');
+      const gSub0 = document.getElementById('gSubScoreBtn');
+      const gSub1 = document.getElementById('gSubStabBtn');
+      const gSub2 = document.getElementById('gSubBalBtn');
+      const gCap = document.getElementById('resGrowthSubCaption');
+      if (rTab2) rTab2.textContent = isEn ? '📈 Growth' : '📈 成長推移';
+      if (gSub0) gSub0.textContent = isEn ? '🏆 Score' : '🏆 スコア推移';
+      if (gSub1) gSub1.textContent = isEn ? '⏱ Stability' : '⏱ リズム安定度';
+      if (gSub2) gSub2.textContent = isEn ? '🎹 Balance' : '🎹 音量バランス';
+      if (gCap) gCap.textContent = isEn ? 'Last 30 Ranked Runs' : '直近30回の本番記録';
+
+      if (rngTitle) rngTitle.textContent = isEn ? '🎚 Dynamic Range & Evenness' : '🎚 強弱レンジ（粒立ち）';
+      if (pedTitle) pedTitle.textContent = isEn ? '🦶 Pedal Accuracy' : '🦶 ペダル精度';
+
+      if (rTab0) rTab0.textContent = isEn ? '📊 Basic Result' : '📊 基本リザルト';
+      if (rTab1) rTab1.textContent = isEn ? '🔬 Detailed Analysis' : '🔬 詳細分析';
+      if (stTitle) stTitle.textContent = isEn ? '⏱ Rhythm Stability (Jitter)' : '⏱ リズム安定度（ブレ幅）';
+      if (blTitle) blTitle.textContent = isEn ? '🎹 Melody Balance (RH vs LH)' : '🎹 メロディバランス（右手 vs 左手）';
+      if (cTop) cTop.textContent = isEn ? 'Top: Timing Accuracy by Measure' : '上段：タイミング精度の推移（小節別）';
+      if (cBot) cBot.textContent = isEn ? 'Bottom: Velocity Dynamics (RH vs LH)' : '下段：ダイナミクス（打鍵の強さ）推移';
+      if (cTop) cTop.textContent = isEn ? 'Top: Timing Accuracy by Measure' : '上段：タイミング精度の推移（小節別）';
+      if (cBot) cBot.textContent = isEn ? 'Bottom: Velocity Dynamics (RH vs LH)' : '下段：ダイナミクス（打鍵の強さ）推移';
+
+      // モードボタン＆凡例の日英切り替え
+      updateTimingModeBtnLabel();
+
+      const uiThemeTitleEl = document.getElementById('uiThemeTitle');
+      const uiThemeDescEl = document.getElementById('uiThemeDesc');
+      if (uiThemeTitleEl) uiThemeTitleEl.textContent = isEn ? 'Display Theme & Hit Effects' : '表示スタイル・判定演出';
+      if (uiThemeDescEl) uiThemeDescEl.textContent = isEn ? 'Switch between lively arcade style and calm classical lesson style' : 'ゲーム風の華やかな演出と、落ち着いて練習できるクラシックレッスン風を切り替えます';
+
+      if (uiThemeSelect && uiThemeSelect.options.length >= 2) {
+        uiThemeSelect.options[0].textContent = isEn ? '🎮 Arcade Style (Standard)' : '🎮 アーケード風 (音ゲー・標準)';
+        uiThemeSelect.options[1].textContent = isEn ? '🎼 Classical Style (Lesson)' : '🎼 クラシック風 (レッスン・集中)';
+      }
+
+      const pLbl = document.getElementById('hitParticleLbl');
+      const rLbl = document.getElementById('hitRippleLbl');
+      if (pLbl) pLbl.textContent = isEn ? 'Hit Sparks' : '打鍵火花';
+      if (rLbl) rLbl.textContent = isEn ? 'Hit Ripples' : '打鍵波紋';
+
+      applyUiThemeStyle();
+      updateTimeDisplay();
+
+      const legTop = document.getElementById('chartTopLegend');
+      const legBot = document.getElementById('chartBotLegend');
+      const legColors = getActiveNoteColors();
+      if (legTop) {
+        legTop.innerHTML = isEn
+          ? `<span style="color:${legColors.rh};">●</span>RH <span style="color:${legColors.lh};">●</span>LH <span style="color:#ef4444;">×</span>Miss`
+          : `<span style="color:${legColors.rh};">●</span>右手 <span style="color:${legColors.lh};">●</span>左手 <span style="color:#ef4444;">×</span>ミス`;
+      }
+      if (legBot) {
+        legBot.innerHTML = isEn
+          ? `<span style="color:${legColors.rh}; font-weight:bold;">―</span>RH <span style="color:${legColors.lh}; font-weight:bold;">―</span>LH <span style="color:#94a3b8;">▒</span>Ref`
+          : `<span style="color:${legColors.rh}; font-weight:bold;">―</span>右手 <span style="color:${legColors.lh}; font-weight:bold;">―</span>左手 <span style="color:#94a3b8;">▒</span>お手本`;
+      }
 
       const setHeader = document.querySelector('#settingsModal h3');
       if (setHeader) setHeader.textContent = isEn ? '⚙ Play & Display Settings' : '⚙ プレイ・表示設定';
@@ -1543,6 +1743,10 @@
         metroBeats: metroBeatsSelect.value,
         blackKeyDiamond: blackKeyDiamondChk ? blackKeyDiamondChk.checked : false,
         noteColorMode: noteColorModeSelect ? noteColorModeSelect.value : 'hand',
+        uiTheme: uiThemeSelect ? uiThemeSelect.value : 'arcade',
+        hitParticle: hitParticleChk ? hitParticleChk.checked : true,
+        hitRipple: hitRippleChk ? hitRippleChk.checked : true,
+
       };
       try {
         const prev = JSON.parse(localStorage.getItem(PREFS_STORAGE_KEY) || '{}');
@@ -1595,6 +1799,9 @@
         if (p.metroBeats) metroBeatsSelect.value = String(p.metroBeats);
         if (p.blackKeyDiamond !== undefined && blackKeyDiamondChk) blackKeyDiamondChk.checked = Boolean(p.blackKeyDiamond);
         if (p.noteColorMode && noteColorModeSelect) noteColorModeSelect.value = p.noteColorMode;
+        if (p.uiTheme && uiThemeSelect) uiThemeSelect.value = p.uiTheme;
+        if (p.hitParticle !== undefined && hitParticleChk) hitParticleChk.checked = Boolean(p.hitParticle);
+        if (p.hitRipple !== undefined && hitRippleChk) hitRippleChk.checked = Boolean(p.hitRipple);
 
         playbackRate = parseFloat(speedSlider.value) || 1.0;
         speedVal.textContent = playbackRate.toFixed(1) + 'x';
@@ -1620,7 +1827,7 @@
       }
     }
 
-    function recordSongResult(songName, score, rank, playSec, misses) {
+    function recordSongResult(songName, score, rank, playSec, misses, extraMetrics = {}) {
       if (!songName) return;
       const map = getSongHistoryMap();
       if (!map[songName]) {
@@ -1633,7 +1840,9 @@
         date: new Date().toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
         score: score,
         rank: rank,
-        missCount: misses.length
+        missCount: misses.length,
+        stabilityMs: (typeof extraMetrics.stabilityMs === 'number') ? extraMetrics.stabilityMs : null,
+        balanceDiff: (typeof extraMetrics.balanceDiff === 'number') ? extraMetrics.balanceDiff : null
       });
       if (entry.runs.length > 30) entry.runs.shift();
       try {
@@ -1726,6 +1935,61 @@
       document.querySelectorAll('.tab-btn').forEach((btn, i) => btn.classList.toggle('active', i === index));
       document.querySelectorAll('.tab-pane').forEach((pane, i) => pane.classList.toggle('active', i === index));
     }
+
+    function applyUiThemeStyle() {
+      const isClassic = uiThemeSelect && uiThemeSelect.value === 'classic';
+      const isEn = currentLang === 'en';
+
+      // 1. カウント4つは両方とも表示し、クラシック時は「正確 / 惜しい / ミス / 連続成功」に表記変更
+      const pParent = document.getElementById('cntPerfect')?.parentElement;
+      const gParent = document.getElementById('cntGood')?.parentElement;
+      const mParent = document.getElementById('cntMiss')?.parentElement;
+      const cParent = document.getElementById('cntCombo')?.parentElement;
+
+      [pParent, gParent, mParent, cParent].forEach(el => {
+        if (el) el.style.display = 'inline-flex';
+      });
+
+      if (isClassic) {
+        if (pParent && pParent.firstChild) pParent.firstChild.nodeValue = isEn ? 'Accurate: ' : '正確: ';
+        if (gParent && gParent.firstChild) gParent.firstChild.nodeValue = isEn ? 'Close: ' : '惜しい: ';
+        if (mParent && mParent.firstChild) mParent.firstChild.nodeValue = isEn ? 'Miss: ' : 'ミス: ';
+        if (cParent && cParent.firstChild) cParent.firstChild.nodeValue = isEn ? 'Streak: ' : '連続成功: ';
+      } else {
+        if (pParent && pParent.firstChild) pParent.firstChild.nodeValue = isEn ? 'GREAT: ' : '良: ';
+        if (gParent && gParent.firstChild) gParent.firstChild.nodeValue = isEn ? 'GOOD: ' : '可: ';
+        if (mParent && mParent.firstChild) mParent.firstChild.nodeValue = isEn ? 'MISS: ' : '不可: ';
+        if (cParent && cParent.firstChild) cParent.firstChild.nodeValue = isEn ? 'COMBO: ' : 'コンボ: ';
+      }
+
+      // 2. 魂ゲージ vs クラシック小節バッジの切り替え
+      const soulWrap = document.querySelector('.soul-wrap:not(#classicProgressWrap)');
+      const classicWrap = document.getElementById('classicProgressWrap');
+      if (soulWrap) soulWrap.style.display = isClassic ? 'none' : 'flex';
+      if (classicWrap) classicWrap.style.display = isClassic ? 'inline-flex' : 'none';
+
+      // 3. ヘッダーの「本番 / 練習」ボタン表記
+      const mbNormal = document.getElementById('modeBtnNormal');
+      if (mbNormal) {
+        if (isClassic) mbNormal.textContent = isEn ? 'Lesson' : '評価';
+        else mbNormal.textContent = isEn ? 'Ranked' : '本番';
+      }
+    }
+
+      if (uiThemeSelect) {
+        uiThemeSelect.addEventListener('change', () => {
+          const isClassic = (uiThemeSelect.value === 'classic');
+          // クラシック風を選んだら火花はOFF、波紋は控えめに残す（アーケード時は両方ON）
+          if (hitParticleChk) hitParticleChk.checked = !isClassic;
+          if (hitRippleChk) hitRippleChk.checked = true;
+          applyUiThemeStyle();
+          saveAllPreferences();
+          redrawIfPaused();
+        });
+      }
+      [hitParticleChk, hitRippleChk].forEach(chk => {
+        if (chk) chk.addEventListener('change', () => saveAllPreferences());
+      });
 
     function updateModeUI() {
       const isPractice = modeSelect.value === 'practice';
@@ -2544,12 +2808,13 @@
               const startSec = tickToSec(stTick);
               const endSec = tickToSec(ev.tick);
               const dur = Math.max(0.06, endSec - startSec);
-              notesOut.push({
-                midi: ev.d1,
-                time: startSec,
-                duration: dur,
-                track: tr.id
-              });
+             notesOut.push({
+               midi: ev.d1,
+               time: startSec,
+               duration: dur,
+               track: tr.id,
+               velocity: ev.d2
+             });
               noteCountInTrack++;
             }
           } else if (ev.type === 0xb0 && ev.d1 === 64) {
@@ -2833,6 +3098,19 @@
       currentFileName = fileName;
       updateCurrentSongButtonLabel(fileName);
       rawNotes = parsed.notes;
+      currentFileName = fileName;
+      updateCurrentSongButtonLabel(fileName);
+      rawNotes = parsed.notes;
+
+      // 未設定の曲なら自動難易度判定を実行して保存
+      if (shouldSave) {
+        const lvMap = getUserLevelsMap();
+        if (!lvMap[fileName]) {
+          const autoLv = estimateSongDifficultyLevel(rawNotes, parsed.duration);
+          setCustomSongLevel(fileName, autoLv);
+        }
+      }
+
       rawPedals = parsed.pedals;
       trackSettings = parsed.tracks;
       baseBpm = parsed.bpm;
@@ -3010,6 +3288,133 @@
       renderSongLibraryModal();
     }
 
+    // 楽曲データの難易度自動判定（Lv.1〜Lv.5）＆ 手動変更保存
+    const USER_LEVELS_STORAGE_KEY = 'scorebeats_user_levels_v1';
+
+    // 練習記録・お気に入り・難易度・設定データのJSONバックアップ出力
+    function exportAllUserDataJson() {
+      const isEn = currentLang === 'en';
+      const backupObj = {
+        app: 'ScoreBeats Piano',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        history: getSongHistoryMap(),
+        favorites: Array.from(getFavoriteSet()),
+        userLevels: getUserLevelsMap(),
+        prefs: loadAllPreferences() || {}
+      };
+      const jsonStr = JSON.stringify(backupObj, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `ScoreBeats_Backup_${dateStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // JSONバックアップファイルからの復元
+    function importAllUserDataJson(event) {
+      const isEn = currentLang === 'en';
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data || data.app !== 'ScoreBeats Piano') {
+            alert(isEn ? 'Invalid ScoreBeats backup file.' : '有効な ScoreBeats バックアップファイルではありません。');
+            return;
+          }
+          const msg = isEn
+            ? 'Restore records, favorites, levels, and settings from this backup? (Current data will be overwritten)'
+            : 'バックアップからスコア記録・お気に入り・難易度・設定を復元しますか？（現在の記録は上書きされます）';
+          if (!confirm(msg)) return;
+
+          if (data.history) localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(data.history));
+          if (Array.isArray(data.favorites)) localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(data.favorites));
+          if (data.userLevels) localStorage.setItem(USER_LEVELS_STORAGE_KEY, JSON.stringify(data.userLevels));
+          if (data.prefs) localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(data.prefs));
+
+          alert(isEn ? 'Backup restored! Reloading app...' : 'バックアップを復元しました！画面を再読み込みします。');
+          location.reload();
+        } catch (err) {
+          alert((isEn ? 'Failed to read backup file: ' : 'バックアップの読み込みに失敗しました: ') + err.message);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function getUserLevelsMap() {
+      try {
+        return JSON.parse(localStorage.getItem(USER_LEVELS_STORAGE_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function setCustomSongLevel(songKey, lv) {
+      const map = getUserLevelsMap();
+      map[songKey] = lv;
+      try {
+        localStorage.setItem(USER_LEVELS_STORAGE_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    // 音符データから難易度スコアを算出し Lv.1〜Lv.5 を返す
+    function estimateSongDifficultyLevel(notes, durationSec) {
+      if (!notes || notes.length === 0) return 1;
+
+      const sorted = [...notes].sort((a, b) => a.time - b.time);
+      const firstT = sorted[0].time;
+      const lastT = sorted[sorted.length - 1].time;
+      const activeDur = Math.max(5, (lastT - firstT) || durationSec || 10);
+
+      // 1. 秒あたりの打鍵密度（NPS）
+      const nps = sorted.length / activeDur;
+
+      // 2. 同時押し（和音）の最大数と平均数、および片手内の音程幅
+      const chords = [];
+      let curGroup = [sorted[0]];
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i].time - curGroup[0].time <= 0.04) {
+          curGroup.push(sorted[i]);
+        } else {
+          chords.push(curGroup);
+          curGroup = [sorted[i]];
+        }
+      }
+      chords.push(curGroup);
+
+      let totalChordSize = 0;
+      let bigJumpCount = 0;
+      let prevCenter = null;
+
+      chords.forEach(g => {
+        totalChordSize += g.length;
+        const avgMidi = g.reduce((s, n) => s + n.midi, 0) / g.length;
+        if (prevCenter !== null && Math.abs(avgMidi - prevCenter) >= 14) {
+          bigJumpCount++; // 1オクターブ以上の跳躍
+        }
+        prevCenter = avgMidi;
+      });
+
+      const avgChord = totalChordSize / chords.length;
+      const jumpRatio = bigJumpCount / chords.length;
+
+      // 総合難易度ポイント算出
+      const score = (nps * 1.15) + ((avgChord - 1) * 2.2) + (jumpRatio * 6.0);
+
+      if (score < 2.8) return 1;      // 入門（きらきら星・バイエル前半など）
+      if (score < 5.2) return 2;      // 初級（ブルグミュラー前半・ハノンなど）
+      if (score < 7.8) return 3;      // 初中級（ブルグミュラー後半・ツェルニー30など）
+      if (score < 11.2) return 4;     // 中級（インヴェンション・ショパンワルツなど）
+      return 5;                       // 上級（ラ・カンパネラ・難曲）
+    }
+
     // カテゴリと番号から難易度レベル（1〜5）を自動判定
     function getLibraryItemLevel(catId, index1Based, explicitLevel) {
       if (explicitLevel) return explicitLevel;
@@ -3033,7 +3438,7 @@
         5: { bg: 'rgba(239,68,68,0.18)', bd: '#ef4444', fg: '#fca5a5' }
       };
       const c = colors[lv] || colors[2];
-      return `<span style="font-size:10.5px; font-weight:bold; padding:2px 7px; border-radius:4px; background:${c.bg}; border:1px solid ${c.bd}; color:${c.fg}; white-space:nowrap;">Lv.${lv}</span>`;
+      return `<span class="lv-badge-btn" style="font-size:10.5px; font-weight:bold; padding:2px 7px; border-radius:4px; background:${c.bg}; border:1px solid ${c.bd}; color:${c.fg}; white-space:nowrap; cursor:pointer;" title="クリックで難易度Lvを変更">Lv.${lv}</span>`;
     }
 
     function openSongLibraryModal() {
@@ -3059,9 +3464,11 @@
       // 1. マイ楽曲（ユーザー追加分）
       const dbNames = await getAllSongNamesFromDB();
       const userNames = dbNames.filter(n => !n.startsWith('[Demo] '));
+      const userLvMap = getUserLevelsMap();
       userNames.forEach(name => {
         const rec = historyMap[name] || null;
         const bestRank = getBestRankFromHistory(rec);
+        const lv = userLvMap[name] || 2; // 自動判定済みレベル（未解析の既存曲は2）
         list.push({
           key: name,
           type: 'user',
@@ -3070,7 +3477,7 @@
           catLabelEn: 'My Songs',
           titleJa: name,
           titleEn: name,
-          level: 2,
+          level: lv,
           order: orderIdx++,
           isFav: favSet.has(name),
           bestScore: rec ? (rec.bestScore || 0) : 0,
@@ -3279,6 +3686,16 @@
         // お気に入り星クリック
         const starEl = row.querySelector('.fav-star');
         if (starEl) starEl.onclick = (e) => toggleFavoriteSong(s.key, e);
+     // 難易度バッジクリックで Lv.1〜Lv.5 を循環変更（マイ楽曲・全曲対応）
+     const lvEl = row.querySelector('.lv-badge-btn');
+     if (lvEl) {
+       lvEl.onclick = (e) => {
+         e.stopPropagation();
+         const nextLv = (s.level % 5) + 1;
+         setCustomSongLevel(s.key, nextLv);
+         renderSongLibraryModal();
+       };
+     }
 
         // マイ楽曲削除ボタンクリック
         const delEl = row.querySelector('button.danger');
@@ -3570,7 +3987,7 @@
       const d2 = data.length > 2 ? data[2] : 0;
 
       if (cmd === 0x90 && d2 > 0) {
-        onNotePressed(d1);
+        onNotePressed(d1, d2); // ← d2（ベロシティ）を渡す！
       } else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
         onNoteReleased(d1);
       } else if (cmd === 0xb0 && d1 === 64) {
@@ -3716,6 +4133,7 @@
           const targetP = parsedPedals.find(p => !p.onJudged && Math.abs(p.startTime - adj) <= PEDAL_GOOD_WINDOW);
           if (targetP) {
             targetP.onJudged = true;
+            pedalTimingLogs.push({ diffMs: (adj - targetP.startTime) * 1000, isHit: true });
             stats.perfect++;
             stats.combo++;
             if (stats.combo > stats.maxCombo) stats.maxCombo = stats.combo;
@@ -3732,6 +4150,7 @@
           const targetP = parsedPedals.find(p => p.onJudged && !p.offJudged && Math.abs(p.endTime - adj) <= PEDAL_GOOD_WINDOW);
           if (targetP) {
             targetP.offJudged = true;
+            pedalTimingLogs.push({ diffMs: (adj - targetP.endTime) * 1000, isHit: true });
             stats.perfect++;
             stats.combo++;
             if (stats.combo > stats.maxCombo) stats.maxCombo = stats.combo;
@@ -3783,7 +4202,7 @@
       return false;
     }
 
-    function onNotePressed(midi) {
+    function onNotePressed(midi, velocity = 90) {
       if (handlePianoKeyShortcut(midi)) return;
 
       pressedKeys.add(midi);
@@ -3817,23 +4236,37 @@
       bestNote.judged = true;
       const diffMs = (songTime - bestNote.time) * 1000; // マイナス=早い(FAST), プラス=遅い(LATE)
       hitTimingDiffsMs.push(diffMs);
-        const pos = getNotePosition(midi);
+      hitDetailedLogs.push({
+        time: bestNote.time,
+        diffMs: diffMs,
+        velocity: velocity,
+        isRightHand: isNoteRightHand(bestNote),
+        isMiss: false,
+        isExternalMidi: isExternalMidiConnected
+      });
+
+        const pos = getNotePosition(midi, songTime, isNoteRightHand(bestNote));
         const totalNotes = Math.max(1, parsedNotes.length);
         const soulGain = 115 / totalNotes;
 
         if (bestDiff <= PERFECT_WINDOW) {
+          bestNote.judgeResult = 'perfect';
           stats.perfect++;
           stats.combo++;
           updateSoulGauge(soulGain);
           addJudgeEffect(currentLang === 'en' ? 'GREAT!!' : '良!!', '#ffbe0b', HIT_LINE_X, pos.y);
           spawnParticles(HIT_LINE_X, pos.y, '#ffbe0b', 10);
+          spawnHitRipple(HIT_LINE_X, pos.y, '#ffbe0b', velocity, true);
         } else {
+          bestNote.judgeResult = 'good';
           stats.good++;
           stats.combo++;
           updateSoulGauge(soulGain * 0.5);
           addJudgeEffect(currentLang === 'en' ? 'GOOD' : '可', '#3a86ff', HIT_LINE_X, pos.y);
           spawnParticles(HIT_LINE_X, pos.y, '#3a86ff', 6);
+          spawnHitRipple(HIT_LINE_X, pos.y, '#3a86ff', velocity, false);
         }
+
         if (stats.combo > stats.maxCombo) stats.maxCombo = stats.combo;
         checkComboMilestone(stats.combo);
         updateStatsUI();
@@ -3875,8 +4308,11 @@
       sessionPlaySeconds = 0;
       missTimestamps = new Array();
       hitTimingDiffsMs = [];
+      hitDetailedLogs = [];
+      pedalTimingLogs = [];
       judgeEffects = new Array();
       particles = new Array();
+      hitRipples = new Array();
       comboCutin = null;
 
       stats = { perfect: 0, good: 0, miss: 0, combo: 0, maxCombo: 0, soul: 0 };
@@ -3885,6 +4321,7 @@
 
       parsedNotes.forEach(n => {
         n.judged = (!n.isTargetHand) || (n.time < songTime - 0.05);
+        n.judgeResult = null;
         n.guidedPlayed = (n.time < songTime - 0.05);
       });
 
@@ -3927,6 +4364,35 @@
       const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
       timeDisplay.textContent = fmt(dispSec) + ' / ' + fmt(maxDur);
       seekSlider.value = dispSec.toFixed(1);
+
+      // クラシックモード用：小節カウント・進行バー・正確率のリアルタイム更新
+      const isClassic = uiThemeSelect && uiThemeSelect.value === 'classic';
+      if (isClassic) {
+        const isEn = currentLang === 'en';
+        const bpmVal = (typeof baseBpm === 'number' && baseBpm > 0) ? baseBpm : 120;
+        const beatsVal = (typeof beatsPerMeasure === 'number' && beatsPerMeasure > 0) ? beatsPerMeasure : 4;
+        const measureDur = Math.max(0.4, (60 / bpmVal) * beatsVal);
+
+        // MIDI内の最後の音符の終了時刻（または曲全体時間）から総小節数を算出
+        const lastNoteEnd = (parsedNotes && parsedNotes.length > 0)
+          ? Math.max(...parsedNotes.map(n => n.time + (n.duration || 0)))
+          : maxDur;
+        const effectiveDur = Math.max(measureDur, lastNoteEnd);
+        const totalBars = Math.max(1, Math.ceil(effectiveDur / measureDur));
+        const curBar = Math.max(1, Math.min(totalBars, Math.floor(dispSec / measureDur) + 1));
+        const pct = Math.max(0, Math.min(100, Math.round((dispSec / effectiveDur) * 100)));
+
+        const mEl = document.getElementById('classicMeasureText');
+        if (mEl) {
+          if (!rawNotes || rawNotes.length === 0) {
+            mEl.textContent = isEn ? 'Bar: 1 / --' : '小節: 1 / --';
+          } else {
+            mEl.textContent = isEn
+              ? `Bar: ${curBar} / ${totalBars} (${pct}%)`
+              : `小節: ${curBar} / ${totalBars} (${pct}%)`;
+          }
+        }
+      }
     }
 
     seekSlider.addEventListener('input', () => jumpToTime(parseFloat(seekSlider.value) || 0));
@@ -4090,11 +4556,22 @@
             isWaitingForKey = true;
             break;
           }
-          if (!isWaitingForKey && adj > n.time + GOOD_WINDOW) {
-            n.judged = true;
-            stats.miss++;
+        // まだ色が一度も付いていない音符だけ 'miss' にする！
+        if (!isWaitingForKey && adj > n.time + GOOD_WINDOW) {
+          n.judged = true;
+          if (!n.judgeResult) n.judgeResult = 'miss';
+          stats.miss++;
             stats.combo = 0;
             missTimestamps.push(n.time);
+      hitDetailedLogs.push({
+        time: n.time,
+        diffMs: 0,
+        velocity: 0,
+        isRightHand: isNoteRightHand(n),
+        isMiss: true,
+        isExternalMidi: isExternalMidiConnected
+      });
+
             updateSoulGauge(-2.2);
             const pos = getNotePosition(n.midi);
             addJudgeEffect(currentLang === 'en' ? 'MISS' : '不可', '#ff595e', HIT_LINE_X, pos.y);
@@ -4108,6 +4585,7 @@
           if (!p.onJudged && adj > p.startTime + PEDAL_GOOD_WINDOW) {
             p.onJudged = true;
             p.offJudged = true;
+            pedalTimingLogs.push({ diffMs: 0, isHit: false });
             stats.miss++;
             stats.combo = 0;
             missTimestamps.push(p.startTime);
@@ -4116,6 +4594,7 @@
             updateStatsUI();
           } else if (p.onJudged && !p.offJudged && adj > p.endTime + PEDAL_GOOD_WINDOW) {
             p.offJudged = true;
+            pedalTimingLogs.push({ diffMs: 0, isHit: false });
             stats.miss++;
             stats.combo = 0;
             missTimestamps.push(p.endTime);
@@ -4149,11 +4628,14 @@
     }
 
     function addJudgeEffect(text, color, x, y) {
+      if (uiThemeSelect && uiThemeSelect.value === 'classic') return;
       judgeEffects.push({ text: text, color: color, x: x, y: y, life: 1.0 });
     }
 
-    function spawnParticles(x, y, color, count) {
+     function spawnParticles(x, y, color, count) {
+      if (hitParticleChk && !hitParticleChk.checked) return;
       for (let i = 0; i < count; i++) {
+
         const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
         const spd = 1.5 + Math.random() * 2.5;
         particles.push({
@@ -4167,7 +4649,24 @@
       }
     }
 
+    // 判定ライン上の打鍵リップル（光の波紋）生成（ベロシティ連動）
+    function spawnHitRipple(x, y, color, velocity = 90, isGreat = true) {
+     if (hitRippleChk && !hitRippleChk.checked) return;
+     const velRatio = Math.max(0.4, Math.min(1.3, velocity / 90));
+      hitRipples.push({
+        x: x,
+        y: y,
+        color: color,
+        radius: 10,
+        maxRadius: (isGreat ? 44 : 32) * velRatio,
+        lineWidth: (isGreat ? 3.2 : 2.2) * velRatio,
+        isGreat: isGreat,
+        life: 1.0
+      });
+    }
+
     function checkComboMilestone(c) {
+     if (uiThemeSelect && uiThemeSelect.value === 'classic') return;
       if (c > 0 && c % 25 === 0) {
         comboCutin = { text: c + ' COMBO!!', life: 1.0 };
       }
@@ -4206,6 +4705,590 @@
       return [deviceTag, handTag, arrangeTag, pedalTag, speedTag, guideTag];
     }
 
+    let currentGrowthMetric = 'score'; // 'score' | 'stability' | 'balance'
+
+    function switchResultTab(tabIdx) {
+      // タブに応じてモーダルの横幅を自動切り替え（基本=540px / 詳細・成長=860px）
+      const resModal = document.getElementById('resultModal');
+      if (resModal) {
+        resModal.style.width = (tabIdx === 0) ? '540px' : '860px';
+      }
+
+      const panes = [
+        document.getElementById('resPaneBasic'),
+        document.getElementById('resPaneDetail'),
+        document.getElementById('resPaneGrowth')
+      ];
+      const btns = [
+        document.getElementById('resTabBasicBtn'),
+        document.getElementById('resTabDetailBtn'),
+        document.getElementById('resTabGrowthBtn')
+      ];
+
+      panes.forEach((p, i) => {
+        if (p) p.style.display = (i === tabIdx) ? 'block' : 'none';
+      });
+      btns.forEach((b, i) => {
+        if (!b) return;
+        b.style.background = (i === tabIdx) ? '#3b82f6' : '#1e293b';
+        b.style.color = (i === tabIdx) ? '#ffffff' : '#94a3b8';
+      });
+
+      if (tabIdx === 1) renderDetailedAnalysis();
+      if (tabIdx === 2) renderResultGrowthChart();
+    }
+
+
+    function switchGrowthSubTab(metric) {
+      currentGrowthMetric = metric;
+      const cfg = [
+        { id: 'gSubScoreBtn', key: 'score', activeBg: '#ffbe0b', activeFg: '#111111' },
+        { id: 'gSubStabBtn', key: 'stability', activeBg: '#38bdf8', activeFg: '#0f172a' },
+        { id: 'gSubBalBtn', key: 'balance', activeBg: '#f472b6', activeFg: '#0f172a' }
+      ];
+      cfg.forEach(item => {
+        const btn = document.getElementById(item.id);
+        if (!btn) return;
+        const isAct = (item.key === metric);
+        btn.style.background = isAct ? item.activeBg : '#1e293b';
+        btn.style.color = isAct ? item.activeFg : '#94a3b8';
+        btn.style.fontWeight = isAct ? 'bold' : 'normal';
+      });
+      renderResultGrowthChart();
+    }
+
+    function renderResultGrowthChart() {
+      const isEn = currentLang === 'en';
+      const canvasEl = document.getElementById('resGrowthCanvas');
+      const noteEl = document.getElementById('resGrowthNoteText');
+      if (!canvasEl) return;
+
+      const c = canvasEl.getContext('2d');
+      const W = canvasEl.width, H = canvasEl.height;
+      c.clearRect(0, 0, W, H);
+
+      const map = getSongHistoryMap();
+      const entry = currentFileName ? map[currentFileName] : null;
+      const allRuns = (entry && Array.isArray(entry.runs)) ? entry.runs : [];
+      // 直近10回分を抽出
+      const recentRuns = allRuns.slice(-30);
+
+      // 選択中の指標に応じた有効データを抽出
+      let points = [];
+      if (currentGrowthMetric === 'score') {
+        points = recentRuns.map((r, i) => ({ idx: i, val: r.score, label: r.rank, date: r.date }));
+      } else if (currentGrowthMetric === 'stability') {
+        points = recentRuns
+          .map((r, i) => ({ idx: i, val: r.stabilityMs, label: r.stabilityMs !== null ? `±${r.stabilityMs}` : '', date: r.date }))
+          .filter(p => typeof p.val === 'number');
+      } else if (currentGrowthMetric === 'balance') {
+        points = recentRuns
+          .map((r, i) => ({ idx: i, val: r.balanceDiff, label: r.balanceDiff !== null ? `${r.balanceDiff > 0 ? '+' : ''}${r.balanceDiff}` : '', date: r.date }))
+          .filter(p => typeof p.val === 'number');
+      }
+
+      if (points.length === 0) {
+        c.fillStyle = '#94a3b8';
+        c.font = '13px sans-serif';
+        c.textAlign = 'center';
+        const emptyMsg = currentGrowthMetric === 'balance'
+          ? (isEn ? 'No 2-hand MIDI velocity records yet (Play in Ranked Mode with MIDI)' : '電子ピアノ両手演奏の本番記録がまだありません')
+          : (isEn ? 'No Ranked Mode records yet for this song' : '本番モードでの完奏記録がまだありません');
+        c.fillText(emptyMsg, W / 2, H / 2);
+        c.textAlign = 'left';
+        if (noteEl) noteEl.textContent = '';
+        return;
+      }
+
+      const padL = 48, padR = 24, padT = 22, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+
+      let minY = 0, maxY = 100, lineCol = '#ffbe0b';
+      if (currentGrowthMetric === 'score') {
+        minY = 0;
+        maxY = Math.max(1000, ...points.map(p => p.val));
+        lineCol = '#ffbe0b';
+        if (noteEl) noteEl.textContent = isEn ? 'Higher score = Better performance (Last 30 Ranked runs)' : '※ 高いほど好成績（直近30回の本番モード推移）';
+      } else if (currentGrowthMetric === 'stability') {
+        minY = 0;
+        maxY = Math.max(50, ...points.map(p => p.val + 10));
+        lineCol = '#38bdf8';
+        if (noteEl) noteEl.textContent = isEn ? 'Lower jitter (±ms) = Steadier rhythm!' : '※ 数値が低い（下に行く）ほどリズムが安定しています！';
+      } else if (currentGrowthMetric === 'balance') {
+        minY = Math.min(-25, ...points.map(p => p.val - 5));
+        maxY = Math.max(35, ...points.map(p => p.val + 5));
+        lineCol = '#f472b6';
+        if (noteEl) noteEl.textContent = isEn ? 'Green zone (+10 or higher) = Ideal melody lead (RH louder than LH)' : '※ 緑帯（+10以上）が理想ゾーン：右手のメロディが伴奏より際立っています';
+      }
+
+      // 横グリッド線
+      c.strokeStyle = '#1e293b';
+      c.lineWidth = 1;
+      c.fillStyle = '#64748b';
+      c.font = '10px sans-serif';
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH * i) / 4;
+        const valAtY = Math.round(maxY - ((maxY - minY) * i) / 4);
+        c.beginPath(); c.moveTo(padL, y); c.lineTo(W - padR, y); c.stroke();
+        const prefix = (currentGrowthMetric === 'balance' && valAtY > 0) ? '+' : '';
+        c.fillText(`${prefix}${valAtY}`, 6, y + 3);
+      }
+
+      // 音量バランス時は「理想ゾーン（+10以上）」と「0基準線」を描画
+      if (currentGrowthMetric === 'balance') {
+        const y10 = padT + ((maxY - 10) / (maxY - minY)) * plotH;
+        const yTop = padT;
+        if (y10 > yTop) {
+          c.fillStyle = 'rgba(74, 222, 128, 0.12)';
+          c.fillRect(padL, yTop, plotW, Math.min(plotH, y10 - yTop));
+        }
+        const y0 = padT + ((maxY - 0) / (maxY - minY)) * plotH;
+        if (y0 >= padT && y0 <= padT + plotH) {
+          c.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+          c.beginPath(); c.moveTo(padL, y0); c.lineTo(W - padR, y0); c.stroke();
+        }
+      }
+
+      // 折れ線描画
+      c.strokeStyle = lineCol;
+      c.lineWidth = 2.5;
+      c.beginPath();
+      points.forEach((p, i) => {
+        const x = padL + (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
+        const y = padT + ((maxY - p.val) / (maxY - minY)) * plotH;
+        if (i === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      });
+      c.stroke();
+
+      // データ点＆値ラベル描画
+      points.forEach((p, i) => {
+        const x = padL + (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
+        const y = padT + ((maxY - p.val) / (maxY - minY)) * plotH;
+
+        c.fillStyle = lineCol;
+        c.beginPath(); c.arc(x, y, 4.5, 0, Math.PI * 2); c.fill();
+
+        c.fillStyle = '#f8fafc';
+        c.font = 'bold 10px sans-serif';
+        c.textAlign = 'center';
+        c.fillText(p.label, x, y - 8);
+
+        // 下部に回数（#1〜#30）を表示（15回超えのときは奇数回または5回刻みでスッキリ表示）
+        if (points.length <= 15 || i === 0 || i === points.length - 1 || (i + 1) % 5 === 0) {
+          c.fillStyle = '#64748b';
+          c.font = '9px sans-serif';
+          c.fillText(`#${i + 1}`, x, H - 10);
+        }
+      });
+      c.textAlign = 'left';
+    }
+
+    let timingChartMode = 'grid'; // 'grid' (絶対ズレ) | 'relative' (相対リズム基準)
+
+    function toggleTimingChartMode() {
+      timingChartMode = (timingChartMode === 'grid') ? 'relative' : 'grid';
+      updateTimingModeBtnLabel();
+      renderDetailedAnalysis();
+    }
+
+    function updateTimingModeBtnLabel() {
+      const btn = document.getElementById('toggleTimingModeBtn');
+      if (!btn) return;
+      const isEn = currentLang === 'en';
+      if (timingChartMode === 'grid') {
+        btn.style.borderColor = '#38bdf8';
+        btn.style.color = '#7dd3fc';
+        btn.textContent = isEn ? '⏱ Grid Base (Absolute)' : '⏱ グリッド基準 (絶対ズレ)';
+      } else {
+        btn.style.borderColor = '#34d399';
+        btn.style.color = '#6ee7b7';
+        btn.textContent = isEn ? '🌊 Relative Rhythm (Smoothness)' : '🌊 相対リズム基準 (滑らかさ)';
+      }
+    }
+
+    // 詳細分析（2指標サマリー ＋ 小節連動・2段同期チャート）の描画
+    function renderDetailedAnalysis(hoverBarIdx = -1) {
+      const isEn = currentLang === 'en';
+      const colors = getActiveNoteColors();
+      const legTop = document.getElementById('chartTopLegend');
+      const legBot = document.getElementById('chartBotLegend');
+      if (legTop) {
+        legTop.innerHTML = isEn
+          ? `<span style="color:${colors.rh};">●</span>RH <span style="color:${colors.lh};">●</span>LH <span style="color:#ef4444;">×</span>Miss`
+          : `<span style="color:${colors.rh};">●</span>右手 <span style="color:${colors.lh};">●</span>左手 <span style="color:#ef4444;">×</span>ミス`;
+      }
+      if (legBot) {
+        legBot.innerHTML = isEn
+          ? `<span style="color:${colors.rh}; font-weight:bold;">―</span>RH <span style="color:${colors.lh}; font-weight:bold;">―</span>LH <span style="color:#94a3b8;">▒</span>Ref`
+          : `<span style="color:${colors.rh}; font-weight:bold;">―</span>右手 <span style="color:${colors.lh}; font-weight:bold;">―</span>左手 <span style="color:#94a3b8;">▒</span>お手本`;
+      }
+
+      const validHits = hitDetailedLogs.filter(x => !x.isMiss);
+
+      // 1. リズム安定度（標準偏差 ±ms）
+      const stabValEl = document.getElementById('statStabilityVal');
+      const stabSubEl = document.getElementById('statStabilitySub');
+      if (validHits.length > 0) {
+        const mean = validHits.reduce((s, x) => s + x.diffMs, 0) / validHits.length;
+        const variance = validHits.reduce((s, x) => s + Math.pow(x.diffMs - mean, 2), 0) / validHits.length;
+        const sd = Math.round(Math.sqrt(variance));
+        if (stabValEl) stabValEl.textContent = `±${sd}ms`;
+        let evalTxt = '';
+        if (sd <= 18) evalTxt = isEn ? 'Rock Solid! (Very Steady)' : '非常に安定（プロ並み）';
+        else if (sd <= 32) evalTxt = isEn ? 'Good Consistency' : '良好なリズム感';
+        else evalTxt = isEn ? 'Fluctuating (Watch Tempo)' : 'ブレあり（走る/モタる傾向）';
+        if (stabSubEl) stabSubEl.textContent = evalTxt;
+      } else {
+        if (stabValEl) stabValEl.textContent = '--';
+        if (stabSubEl) stabSubEl.textContent = isEn ? 'No hit data' : 'データなし';
+      }
+
+      // 2. メロディバランス（右手 vs 左手の平均ベロシティ差）
+      const balCard = document.getElementById('statBalanceCard');
+      const balValEl = document.getElementById('statBalanceVal');
+      const balSubEl = document.getElementById('statBalanceSub');
+      const midiHits = validHits.filter(x => x.isExternalMidi);
+      const rhHits = midiHits.filter(x => x.isRightHand);
+      const lhHits = midiHits.filter(x => !x.isRightHand);
+
+      if (rhHits.length > 0 && lhHits.length > 0 && handFilterSelect.value === 'both') {
+        if (balCard) balCard.style.opacity = '1';
+        const rhAvg = Math.round(rhHits.reduce((s, x) => s + x.velocity, 0) / rhHits.length);
+        const lhAvg = Math.round(lhHits.reduce((s, x) => s + x.velocity, 0) / lhHits.length);
+        const diff = rhAvg - lhAvg;
+        const sign = diff > 0 ? '+' : '';
+        if (balValEl) balValEl.textContent = isEn ? `RH ${rhAvg} / LH ${lhAvg}` : `右手 ${rhAvg} / 左手 ${lhAvg}`;
+        let balEval = '';
+        if (diff >= 10) balEval = isEn ? `Ideal Melody Lead (${sign}${diff})` : `理想的なメロディ主導 (${sign}${diff})`;
+        else if (diff >= -5) balEval = isEn ? `Accompaniment Slightly Loud (${sign}${diff})` : `やや伴奏が大きめ (${sign}${diff})`;
+        else balEval = isEn ? `Left Hand Too Strong (${sign}${diff})` : `左手が強すぎ・メロディ埋没 (${sign}${diff})`;
+        if (balSubEl) balSubEl.textContent = balEval;
+      } else {
+        if (balCard) balCard.style.opacity = '0.55';
+        if (balValEl) balValEl.textContent = '--';
+        if (balSubEl) balSubEl.textContent = isEn ? 'MIDI 2-hand play only' : '電子ピアノ両手演奏時に計測';
+      }
+
+      // ▼▼▼ 3. 強弱レンジ（最小〜最大・幅・粒の揃い度） ▼▼▼
+      const rangeCard = document.getElementById('statRangeCard');
+      const rangeValEl = document.getElementById('statRangeVal');
+      const rangeSubEl = document.getElementById('statRangeSub');
+      if (midiHits.length >= 2) {
+        if (rangeCard) rangeCard.style.opacity = '1';
+        const vels = midiHits.map(x => x.velocity);
+        const minV = Math.min(...vels);
+        const maxV = Math.max(...vels);
+        const span = maxV - minV;
+        const meanV = vels.reduce((s, v) => s + v, 0) / vels.length;
+        const sdV = Math.sqrt(vels.reduce((s, v) => s + Math.pow(v - meanV, 2), 0) / vels.length);
+        // 粒の揃い度（標準偏差が小さいほど100%に近い）
+        const evenness = Math.max(0, Math.min(100, Math.round(100 - (sdV / 45) * 100)));
+
+        if (rangeValEl) rangeValEl.textContent = `${minV} 〜 ${maxV}`;
+        let rangeComment = '';
+        if (evenness >= 82) {
+          rangeComment = isEn ? `Width: ${span} / Evenness: ${evenness}% (Very Even!)` : `幅: ${span} ／ 粒の揃い度: ${evenness}%（粒立ち抜群）`;
+        } else if (span >= 45) {
+          rangeComment = isEn ? `Width: ${span} / Evenness: ${evenness}% (Expressive!)` : `幅: ${span} ／ 粒の揃い度: ${evenness}%（表情豊か）`;
+        } else {
+          rangeComment = isEn ? `Width: ${span} / Evenness: ${evenness}%` : `幅: ${span} ／ 粒の揃い度: ${evenness}%`;
+        }
+        if (rangeSubEl) rangeSubEl.textContent = rangeComment;
+      } else {
+        if (rangeCard) rangeCard.style.opacity = '0.55';
+        if (rangeValEl) rangeValEl.textContent = '--';
+        if (rangeSubEl) rangeSubEl.textContent = isEn ? 'MIDI play only' : '電子ピアノ演奏時に計測';
+      }
+
+      // 4. ペダル精度（成功率% ＋ 踏み替え平均ズレms）
+      const pedCard = document.getElementById('statPedalCard');
+      const pedValEl = document.getElementById('statPedalVal');
+      const pedSubEl = document.getElementById('statPedalSub');
+      if (pedalJudgeChk && pedalJudgeChk.checked && pedalTimingLogs.length > 0) {
+        if (pedCard) pedCard.style.opacity = '1';
+        const hitPeds = pedalTimingLogs.filter(x => x.isHit);
+        const accPct = Math.round((hitPeds.length / pedalTimingLogs.length) * 100);
+        if (pedValEl) pedValEl.textContent = `${accPct}%`;
+
+        if (hitPeds.length > 0) {
+          const avgPedMs = Math.round(hitPeds.reduce((s, x) => s + x.diffMs, 0) / hitPeds.length);
+          const sign = avgPedMs > 0 ? '+' : '';
+          let pedEval = '';
+          if (Math.abs(avgPedMs) <= 25 && accPct >= 85) {
+            pedEval = isEn ? `Avg Shift: ${sign}${avgPedMs}ms (Clean!)` : `踏み替え平均: ${sign}${avgPedMs}ms（濁りなし・正確）`;
+          } else if (avgPedMs > 25) {
+            pedEval = isEn ? `Avg Shift: ${sign}${avgPedMs}ms (Slightly Late)` : `踏み替え平均: ${sign}${avgPedMs}ms（離しが少し遅め）`;
+          } else if (avgPedMs < -25) {
+            pedEval = isEn ? `Avg Shift: ${sign}${avgPedMs}ms (Slightly Early)` : `踏み替え平均: ${sign}${avgPedMs}ms（踏みが少し早め）`;
+          } else {
+            pedEval = isEn ? `Avg Shift: ${sign}${avgPedMs}ms` : `踏み替え平均: ${sign}${avgPedMs}ms`;
+          }
+          if (pedSubEl) pedSubEl.textContent = pedEval;
+        } else {
+          if (pedSubEl) pedSubEl.textContent = isEn ? 'Missed pedal timings' : 'ペダル踏み逃しあり';
+        }
+      } else {
+        if (pedCard) pedCard.style.opacity = '0.55';
+        if (pedValEl) pedValEl.textContent = '--';
+        if (pedSubEl) pedSubEl.textContent = isEn ? 'No pedal targets' : 'ペダル判定対象なし';
+      }
+
+      // 共通小節軸の計算
+      const dur = Math.max(1, songDuration);
+      const measureDur = Math.max(0.5, (60 / (baseBpm || 120)) * (beatsPerMeasure || 4));
+      const totalBars = Math.max(1, Math.ceil(dur / measureDur));
+      const padL = 34, padR = 10, padT = 10, padB = 18;
+
+      // 共通横軸（小節線＆小節番号）描画ヘルパー
+      function drawBarAxis(c, W, H) {
+        const plotW = W - padL - padR;
+        const step = totalBars <= 16 ? 1 : (totalBars <= 40 ? 4 : 8);
+        c.strokeStyle = '#1e293b';
+        c.fillStyle = '#64748b';
+        c.font = '9px sans-serif';
+        c.textAlign = 'center';
+        for (let b = 0; b <= totalBars; b += step) {
+          const x = padL + (b / totalBars) * plotW;
+          c.beginPath(); c.moveTo(x, padT); c.lineTo(x, H - padB); c.stroke();
+          if (b < totalBars) c.fillText(String(b + 1), x + (plotW / totalBars) * 0.5, H - 5);
+        }
+        c.textAlign = 'left';
+      }
+
+      // === 上段：タイミング精度の推移（グリッド基準 / 相対リズム基準 切替対応） ===
+      const tCan = document.getElementById('timingSyncCanvas');
+      if (tCan) {
+        const c = tCan.getContext('2d');
+        const W = tCan.width, H = tCan.height;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const midY = padT + plotH / 2;
+        c.clearRect(0, 0, W, H);
+        drawBarAxis(c, W, H);
+
+        // 縦軸目盛り
+        c.fillStyle = '#64748b';
+        c.font = '9px sans-serif';
+        c.fillText('+100', 2, padT + 7);
+        c.fillText('0ms', 4, midY + 3);
+        c.fillText('-100', 2, H - padB);
+
+        // 中央0ms基準ライン
+        c.strokeStyle = (timingChartMode === 'grid') ? 'rgba(74, 222, 128, 0.55)' : 'rgba(52, 211, 153, 0.65)';
+        c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(padL, midY); c.lineTo(W - padR, midY); c.stroke();
+
+        // 相対リズム基準用のプロット値（直前最大4打鍵の平均トレンドを引き算）を事前計算
+        const sortedLogs = [...hitDetailedLogs].sort((a, b) => a.time - b.time);
+        const recentWindow = [];
+        sortedLogs.forEach(ev => {
+          if (ev.isMiss) {
+            ev._plotDiffMs = 0;
+            return;
+          }
+          if (timingChartMode === 'relative' && recentWindow.length > 0) {
+            const localTrend = recentWindow.reduce((s, v) => s + v, 0) / recentWindow.length;
+            ev._plotDiffMs = ev.diffMs - localTrend;
+          } else {
+            ev._plotDiffMs = ev.diffMs;
+          }
+          recentWindow.push(ev.diffMs);
+          if (recentWindow.length > 4) recentWindow.shift();
+        });
+
+        // 打鍵ドット＆ミス×印
+        sortedLogs.forEach(ev => {
+          const x = padL + Math.max(0, Math.min(1, ev.time / dur)) * plotW;
+          if (ev.isMiss) {
+            c.strokeStyle = '#ef4444';
+            c.lineWidth = 1.3;
+            c.beginPath();
+            c.moveTo(x - 3, midY - 3); c.lineTo(x + 3, midY + 3);
+            c.moveTo(x + 3, midY - 3); c.lineTo(x - 3, midY + 3);
+            c.stroke();
+          } else {
+            const clamped = Math.max(-100, Math.min(100, ev._plotDiffMs));
+            const y = midY - (clamped / 100) * (plotH / 2);
+            c.fillStyle = ev.isRightHand ? colors.rh : colors.lh;
+            c.beginPath(); c.arc(x, y, 2.4, 0, Math.PI * 2); c.fill();
+          }
+        });
+
+        // 小節ごとの平均トレンド線
+        c.strokeStyle = (timingChartMode === 'grid') ? '#ffbe0b' : '#34d399';
+        c.lineWidth = 1.8;
+        c.beginPath();
+        let started = false;
+        const validSorted = sortedLogs.filter(x => !x.isMiss);
+        for (let b = 0; b < totalBars; b++) {
+          const t0 = b * measureDur, t1 = (b + 1) * measureDur;
+          const barHits = validSorted.filter(ev => ev.time >= t0 && ev.time < t1);
+          if (barHits.length === 0) continue;
+          const avg = barHits.reduce((s, ev) => s + ev._plotDiffMs, 0) / barHits.length;
+          const x = padL + ((b + 0.5) / totalBars) * plotW;
+          const y = midY - (Math.max(-100, Math.min(100, avg)) / 100) * (plotH / 2);
+          if (!started) { c.moveTo(x, y); started = true; }
+          else c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+
+      // === 下段：ダイナミクス（打鍵の強さ）推移（右手・左手2本の折れ線 ＋ お手本面グラフ） ===
+      const vCan = document.getElementById('velocitySyncCanvas');
+      if (vCan) {
+        const c = vCan.getContext('2d');
+        const W = vCan.width, H = vCan.height;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        c.clearRect(0, 0, W, H);
+        drawBarAxis(c, W, H);
+
+        c.fillStyle = '#64748b';
+        c.font = '9px sans-serif';
+        c.fillText('127', 6, padT + 7);
+        c.fillText('64', 10, padT + plotH / 2 + 3);
+        c.fillText('0', 14, H - padB);
+
+        // お手本MIDIの強弱カーブ（薄いグレー面グラフ）
+        const hasRefVel = parsedNotes.some(n => typeof n.velocity === 'number' && n.velocity > 0);
+        if (hasRefVel) {
+          c.fillStyle = 'rgba(148, 163, 184, 0.16)';
+          c.beginPath();
+          c.moveTo(padL, H - padB);
+          for (let b = 0; b < totalBars; b++) {
+            const t0 = b * measureDur, t1 = (b + 1) * measureDur;
+            const bNotes = parsedNotes.filter(n => n.time >= t0 && n.time < t1);
+            const avgV = bNotes.length > 0
+              ? bNotes.reduce((s, n) => s + (n.velocity || 80), 0) / bNotes.length
+              : 75;
+            const x = padL + ((b + 0.5) / totalBars) * plotW;
+            const y = padT + (1 - Math.min(127, avgV) / 127) * plotH;
+            c.lineTo(x, y);
+          }
+          c.lineTo(padL + plotW, H - padB);
+          c.closePath();
+          c.fill();
+        }
+
+        // 右手・左手それぞれのベロシティ折れ線描画ヘルパー
+        function drawHandVelLine(targetRight, strokeCol) {
+          c.strokeStyle = strokeCol;
+          c.lineWidth = 2;
+          c.beginPath();
+          let started = false;
+          for (let b = 0; b < totalBars; b++) {
+            const t0 = b * measureDur, t1 = (b + 1) * measureDur;
+            const bHits = midiHits.filter(ev => ev.isRightHand === targetRight && ev.time >= t0 && ev.time < t1);
+            if (bHits.length === 0) continue;
+            const avgV = bHits.reduce((s, ev) => s + ev.velocity, 0) / bHits.length;
+            const x = padL + ((b + 0.5) / totalBars) * plotW;
+            const y = padT + (1 - Math.min(127, avgV) / 127) * plotH;
+            if (!started) { c.moveTo(x, y); started = true; }
+            else c.lineTo(x, y);
+          }
+          c.stroke();
+        }
+
+        if (midiHits.length > 0) {
+          drawHandVelLine(false, colors.lh); // 左手
+          drawHandVelLine(true, colors.rh);  // 右手
+        } else {
+          c.fillStyle = '#64748b';
+          c.font = '11px sans-serif';
+          c.textAlign = 'center';
+          c.fillText(isEn ? 'Connect Digital Piano (MIDI) to record key velocity dynamics' : '電子ピアノ接続時に打鍵の強弱推移グラフが表示されます', W / 2, padT + plotH / 2 + 4);
+          c.textAlign = 'left';
+        }
+      }
+    }
+
+    // 小節連動・2段同期チャートのマウスホバー＆タップ操作
+    (function setupSyncChartTooltip() {
+      const ids = ['timingSyncCanvas', 'velocitySyncCanvas'];
+      const tipEl = document.getElementById('syncChartTooltip');
+      const wrapEl = document.getElementById('syncChartWrapper');
+      if (!tipEl || !wrapEl) return;
+
+      function handlePointer(clientX, clientY, canvasEl) {
+        const rect = canvasEl.getBoundingClientRect();
+        const scaleX = canvasEl.width / rect.width;
+        const cx = (clientX - rect.left) * scaleX;
+        const padL = 34, padR = 10;
+        const plotW = canvasEl.width - padL - padR;
+
+        if (cx < padL || cx > canvasEl.width - padR) {
+          tipEl.style.display = 'none';
+          renderDetailedAnalysis(-1);
+          return;
+        }
+
+        const dur = Math.max(1, songDuration);
+        const measureDur = Math.max(0.5, (60 / (baseBpm || 120)) * (beatsPerMeasure || 4));
+        const totalBars = Math.max(1, Math.ceil(dur / measureDur));
+        const ratio = Math.max(0, Math.min(0.9999, (cx - padL) / plotW));
+        const barIdx = Math.floor(ratio * totalBars);
+
+        // 上下両方のグラフに同じ小節のハイライト縦線を同期描画
+        renderDetailedAnalysis(barIdx);
+
+        // 該当小節のデータを集計
+        const isEn = currentLang === 'en';
+        const t0 = barIdx * measureDur;
+        const t1 = (barIdx + 1) * measureDur;
+        const barLogs = hitDetailedLogs.filter(ev => ev.time >= t0 && ev.time < t1);
+        const hits = barLogs.filter(ev => !ev.isMiss);
+        const misses = barLogs.filter(ev => ev.isMiss);
+
+        let timingStr = isEn ? 'No hits' : '打鍵なし';
+        if (hits.length > 0) {
+          const avg = Math.round(hits.reduce((s, x) => s + x.diffMs, 0) / hits.length);
+          const sign = avg > 0 ? '+' : '';
+          timingStr = isEn ? `Avg ${sign}${avg}ms (${hits.length} hits)` : `平均 ${sign}${avg}ms (${hits.length}打鍵)`;
+        }
+        const missStr = misses.length > 0 ? ` / <span style="color:#f87171;">MISS ${misses.length}</span>` : '';
+
+        const midiHits = hits.filter(x => x.isExternalMidi);
+        const rh = midiHits.filter(x => x.isRightHand);
+        const lh = midiHits.filter(x => !x.isRightHand);
+        let velStr = '';
+        if (rh.length > 0 || lh.length > 0) {
+          const rhAvg = rh.length > 0 ? Math.round(rh.reduce((s, x) => s + x.velocity, 0) / rh.length) : '--';
+          const lhAvg = lh.length > 0 ? Math.round(lh.reduce((s, x) => s + x.velocity, 0) / lh.length) : '--';
+          velStr = isEn
+            ? `<br><span style="color:#94a3b8;">Velocity:</span> RH <strong>${rhAvg}</strong> / LH <strong>${lhAvg}</strong>`
+            : `<br><span style="color:#94a3b8;">打鍵強さ:</span> 右手 <strong>${rhAvg}</strong> / 左手 <strong>${lhAvg}</strong>`;
+        }
+
+        tipEl.innerHTML = `<strong>${isEn ? `Measure ${barIdx + 1}` : `第 ${barIdx + 1} 小節`}</strong> (${t0.toFixed(1)}s~)<br>${timingStr}${missStr}${velStr}`;
+        tipEl.style.display = 'block';
+
+        // ツールチップ位置をラッパー内に収まるよう調整
+        const wrapRect = wrapEl.getBoundingClientRect();
+        let leftPx = clientX - wrapRect.left + 12;
+        if (leftPx + tipEl.offsetWidth > wrapRect.width - 8) {
+          leftPx = Math.max(8, clientX - wrapRect.left - tipEl.offsetWidth - 12);
+        }
+        const topPx = Math.max(6, clientY - wrapRect.top - tipEl.offsetHeight - 8);
+        tipEl.style.left = `${leftPx}px`;
+        tipEl.style.top = `${topPx}px`;
+      }
+
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('mousemove', e => handlePointer(e.clientX, e.clientY, el));
+        el.addEventListener('touchstart', e => {
+          if (e.touches.length > 0) handlePointer(e.touches[0].clientX, e.touches[0].clientY, el);
+        }, { passive: true });
+        el.addEventListener('touchmove', e => {
+          if (e.touches.length > 0) handlePointer(e.touches[0].clientX, e.touches[0].clientY, el);
+        }, { passive: true });
+        el.addEventListener('mouseleave', () => {
+          tipEl.style.display = 'none';
+          renderDetailedAnalysis(-1);
+        });
+      });
+    })();
+
     function showResult() {
       const isEn = currentLang === 'en';
       isPlaying = false;
@@ -4226,11 +5309,21 @@
       else if (ratio >= 0.65) rank = 'B';
 
       const isCleared = stats.soul >= 75;
-      document.getElementById('resHeaderTitle').textContent = isCleared
-        ? (isEn ? '🎉 Norma Cleared! Results' : '🎉 ノルマクリア！演奏結果')
-        : (isEn ? 'Performance Results' : '演奏結果');
+      const isClassic = uiThemeSelect && uiThemeSelect.value === 'classic';
 
-      // 演奏条件（アシスト状況）バッジの描画
+      // 1. リザルト見出し
+      const resHeader = document.getElementById('resHeaderTitle');
+      if (resHeader) {
+        if (isClassic) {
+          resHeader.textContent = isEn ? '🎼 Lesson Performance Report' : '🎼 レッスン演奏評価レポート';
+        } else {
+          resHeader.textContent = isCleared
+            ? (isEn ? '🎉 Norma Cleared! Results' : '🎉 ノルマクリア！演奏結果')
+            : (isEn ? 'Performance Results' : '演奏結果');
+        }
+      }
+
+      // 演奏条件（アシスト状況）バッジの描画（既存の処理そのまま）
       const badgeWrap = document.getElementById('resConditionBadges');
       if (badgeWrap) {
         const tags = buildConditionTags(isEn);
@@ -4239,24 +5332,54 @@
         ).join('');
       }
 
-      document.getElementById('resRank').textContent = rank;
-      document.getElementById('resScore').textContent = isEn
-        ? `Score: ${score.toLocaleString()} pts`
-        : `スコア: ${score.toLocaleString()} 点`;
-
-      const clearTag = isCleared ? (isEn ? ' (CLEAR!)' : '（クリア！）') : '';
+      // 2. メイン評価（クラシック風 vs アーケード風の切り替え）
+      const rankEl = document.getElementById('resRank');
+      const scoreEl = document.getElementById('resScore');
       const accEl = document.getElementById('resAccuracy');
-      if (accEl) {
-        accEl.style.color = isCleared ? '#38bdf8' : '#94a3b8';
-        accEl.textContent = isEn
-          ? `Accuracy: ${accuracyPct}% | Soul Gauge: ${soulPct}%${clearTag}`
-          : `達成率: ${accuracyPct}% | 魂ゲージ: ${soulPct}%${clearTag}`;
-      }
+      const detailEl = document.getElementById('resDetail');
 
-      // ① まず resDetail の3行を完結させる
-      document.getElementById('resDetail').textContent = isEn
-        ? `GREAT: ${stats.perfect} / GOOD: ${stats.good} / MISS: ${stats.miss} / Max Combo: ${stats.maxCombo}`
-        : `良: ${stats.perfect} / 可: ${stats.good} / 不可: ${stats.miss} / 最大コンボ: ${stats.maxCombo}`;
+      if (isClassic) {
+        if (rankEl) {
+          rankEl.textContent = `${accuracyPct}%`;
+          rankEl.style.color = isCleared ? '#34d399' : '#38bdf8';
+        }
+        let comment = '';
+        if (ratio >= 0.95) comment = isEn ? 'Masterful Performance!' : '素晴らしい演奏です！';
+        else if (ratio >= 0.85) comment = isEn ? 'Very Steady & Expressive Playing' : 'とても安定した良い演奏です';
+        else if (isCleared) comment = isEn ? 'Passed! Well Played' : '合格ライン達成！良い仕上がりです';
+        else comment = isEn ? 'Almost There! Let’s Practice Weak Sections' : 'もう少しで合格です（苦手区間を復習しましょう）';
+
+        if (scoreEl) scoreEl.textContent = comment;
+        if (accEl) {
+          accEl.style.color = isCleared ? '#34d399' : '#94a3b8';
+          accEl.textContent = isEn
+            ? `Stability Gauge: ${soulPct}% ${isCleared ? '(Passed)' : ''}`
+            : `安定度ゲージ: ${soulPct}% ${isCleared ? '（合格）' : ''}`;
+        }
+        if (detailEl) {
+          detailEl.textContent = isEn
+            ? `Accurate: ${stats.perfect} / Close: ${stats.good} / Miss: ${stats.miss} / Streak: ${stats.maxCombo}`
+            : `正確: ${stats.perfect} / 惜しい: ${stats.good} / ミス: ${stats.miss} / 連続成功: ${stats.maxCombo}`;
+        }
+      } else {
+        if (rankEl) {
+          rankEl.textContent = rank;
+          rankEl.style.color = '';
+        }
+        if (scoreEl) scoreEl.textContent = isEn ? `Score: ${score.toLocaleString()} pts` : `スコア: ${score.toLocaleString()}点`;
+        const clearTag = isCleared ? (isEn ? ' (CLEAR!)' : ' (クリア！)') : '';
+        if (accEl) {
+          accEl.style.color = isCleared ? '#38bdf8' : '#94a3b8';
+          accEl.textContent = isEn
+            ? `Accuracy: ${accuracyPct}% | Soul Gauge: ${soulPct}%${clearTag}`
+            : `達成率: ${accuracyPct}% | 魂ゲージ: ${soulPct}%${clearTag}`;
+        }
+        if (detailEl) {
+          detailEl.textContent = isEn
+            ? `GREAT: ${stats.perfect} / GOOD: ${stats.good} / MISS: ${stats.miss} / Max Combo: ${stats.maxCombo}`
+            : `良: ${stats.perfect} / 可: ${stats.good} / 不可: ${stats.miss} / 最大コンボ: ${stats.maxCombo}`;
+        }
+      }
 
       // ② そのあとにタイミング分析のブロックを置く
       let fastCount = 0;
@@ -4298,10 +5421,31 @@
         markerEl.style.left = `${pct}%`;
       }
 
-      // ③ そのまま元の処理へ続く
+      // 今回のリズム安定度(ms)と音量バランス差(RH-LH)を算出して履歴へ渡す
+      const validHitsNow = hitDetailedLogs.filter(x => !x.isMiss);
+      let curStabilityMs = null;
+      if (validHitsNow.length > 0) {
+        const m = validHitsNow.reduce((s, x) => s + x.diffMs, 0) / validHitsNow.length;
+        const v = validHitsNow.reduce((s, x) => s + Math.pow(x.diffMs - m, 2), 0) / validHitsNow.length;
+        curStabilityMs = Math.round(Math.sqrt(v));
+      }
+      const midiHitsNow = validHitsNow.filter(x => x.isExternalMidi);
+      const rhNow = midiHitsNow.filter(x => x.isRightHand);
+      const lhNow = midiHitsNow.filter(x => !x.isRightHand);
+      let curBalanceDiff = null;
+      if (rhNow.length > 0 && lhNow.length > 0 && handFilterSelect.value === 'both') {
+        const rhA = rhNow.reduce((s, x) => s + x.velocity, 0) / rhNow.length;
+        const lhA = lhNow.reduce((s, x) => s + x.velocity, 0) / lhNow.length;
+        curBalanceDiff = Math.round(rhA - lhA);
+      }
+
       if (isRankedRun && currentFileName) {
         const prevBest = (getSongHistoryMap()[currentFileName] || {}).bestScore || 0;
-        recordSongResult(currentFileName, score, rank, sessionPlaySeconds, missTimestamps);
+        recordSongResult(currentFileName, score, rank, sessionPlaySeconds, missTimestamps, {
+          stabilityMs: curStabilityMs,
+          balanceDiff: curBalanceDiff
+        });
+
         updateBestScoreDisplay();
         document.getElementById('resBestMsg').textContent = score > prevBest
           ? (isEn ? '★ NEW PERSONAL BEST! ★' : '★ 自己ベスト更新！ ★')
@@ -4314,6 +5458,8 @@
 
       lastResultSummary = { score, rank, accuracyPct, soulPct, isCleared };
       renderWeaknessHeatmap();
+      switchResultTab(0);
+      renderDetailedAnalysis();
       document.getElementById('resultModal').style.display = 'block';
     }
 
@@ -4627,6 +5773,10 @@
 
     function closeResultModalOnly() {
       document.getElementById('resultModal').style.display = 'none';
+      // 演奏後の譜面レビュー用にシークバーを自動展開して、色付き音符を自由に巻き戻して見られるようにする
+      if (modeSelect.value !== 'practice') {
+        switchPlayMode('practice');
+      }
       redrawIfPaused();
     }
 
@@ -4874,9 +6024,17 @@
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
-    function drawSingleNoteShape(x, y, isRightHand, style, midi = 60) {
-      const mainColor = getNoteColorForMidi(midi, isRightHand);
-      const darkColor = invertScoreChk.checked ? '#0f172a' : '#1e293b';
+    function drawSingleNoteShape(x, y, isRightHand, style, midi = 60, judgeResult = null) {
+      const inv = invertScoreChk.checked;
+      let mainColor = getNoteColorForMidi(midi, isRightHand);
+      if (judgeResult === 'perfect') {
+        mainColor = inv ? '#ffbe0b' : '#f59e0b'; // 良（正確）：ゴールドイエロー
+      } else if (judgeResult === 'good') {
+        mainColor = inv ? '#38bdf8' : '#0ea5e9'; // 可（惜しい）：クリアブルー
+      } else if (judgeResult === 'miss') {
+        mainColor = inv ? '#475569' : '#94a3b8'; // 不可（ミス）：薄いグレー
+      }
+      const darkColor = inv ? '#0f172a' : '#1e293b';
       const pc = ((midi % 12) + 12) % 12;
       const isBlackKey = [1, 3, 6, 8, 10].includes(pc);
       const useDiamond = isBlackKey && blackKeyDiamondChk && blackKeyDiamondChk.checked;
@@ -5284,8 +6442,8 @@
             }
           }
 
-          // ② 音符本体
-          drawSingleNoteShape(x, y, isRightHand, noteStyle, n.midi);
+          // ② 音符本体（第6引数に n.judgeResult を渡す）
+          drawSingleNoteShape(x, y, isRightHand, noteStyle, n.midi, n.judgeResult);
 
           if (pos.accidental) {
             ctx.save();
@@ -5304,8 +6462,9 @@
             ctx.fillText(getMidiNoteName(n.midi, n.time), x - 12, y - 12);
           }
         }
-
-        ctx.globalAlpha = 1.0;
+          // 判定済みの音符も色が見えるよう、良・可は0.85、ミスは0.45の透明度にする
+          const judgedAlpha = (n.judgeResult === 'miss') ? 0.45 : 0.85;
+          ctx.globalAlpha = !n.isTargetHand ? 0.22 : (n.judged ? judgedAlpha : 1.0);
       });
 
       if (showPressedNotesChk.checked && pressedKeys.size > 0) {
@@ -5358,6 +6517,34 @@
         ctx.restore();
         return true;
       });
+
+        // 打鍵リップルエフェクト（光の波紋）のアニメーション描画
+        hitRipples = hitRipples.filter(rp => {
+          rp.radius += (rp.maxRadius - rp.radius) * 0.22;
+          rp.life -= 0.045;
+          if (rp.life <= 0) return false;
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, rp.life * 0.85);
+          ctx.strokeStyle = rp.color;
+          ctx.lineWidth = Math.max(0.8, rp.lineWidth * rp.life);
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // GREAT判定時は内側にもう1つ白みがかった波紋を描画（二重リップル）
+          if (rp.isGreat && rp.radius > 14) {
+            ctx.globalAlpha = Math.max(0, rp.life * 0.55);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(0.6, rp.lineWidth * 0.6 * rp.life);
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, rp.radius * 0.62, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+          return true;
+        });
+
 
       if (comboCutin) {
         comboCutin.life -= 0.022;
@@ -5669,6 +6856,7 @@
         updateModeUI();
         applyLanguageUI();
         updateMidiStatusDisplay();
+        applyUiThemeStyle();
       } catch (e) {
         console.warn('Prefs init warning:', e);
       }
