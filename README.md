@@ -71,9 +71,18 @@
 * Web MIDI API & Web Audio API
 * IndexedDB & LocalStorage (Client-side MIDI & score persistence)
 
-* ## 📜 Credits & MIDI Licenses / 音源クレジット・ライセンス
+## 📜 Credits & MIDI Licenses / 音源クレジット・ライセンス
 
-Some built-in classical MIDI files in the `midi/` directory are sourced from the **[Mutopia Project](https://mutopiaproject.org)** and are distributed under the **Creative Commons Attribution-ShareAlike 4.0 International License ([CC BY-SA 4.0](https://creativecommons.org))** (or Public Domain, as noted per track in `midi/catalog.json` and in-app upon track selection).
+Some built-in classical MIDI files in the `midi/` directory are sourced from the **[Mutopia Project](https://mutopiaproject.org)** and are distributed under the **Creative Commons Attribution-ShareAlike 4.0 International License ([CC BY-SA 4.0](https://creativecommons.org))** (or Public Domain / MuseScore contributors, as noted per track in `midi/catalog.json` and in-app upon track selection).
 
-本リポジトリの `midi/` フォルダ内に収録されている一部のクラシックMIDIデータは、**[Mutopia Project](https://mutopiaproject.org)** より入手したものであり、各曲の制作者クレジット表記のもと **Creative Commons 表示-継承 4.0 国際ライセンス（[CC BY-SA 4.0](https://creativecommons.org)）**（またはパブリックドメイン）に従って利用・再配布しています。
+本リポジトリの `midi/` フォルダ内に収録されている一部のクラシックMIDIデータは、**[Mutopia Project](https://mutopiaproject.org)** や MuseScore の公開データより入手したものであり、各曲の制作者クレジット表記のもと **Creative Commons 表示-継承 4.0 国際ライセンス（[CC BY-SA 4.0](https://creativecommons.org)）**（またはパブリックドメイン）に従って利用・再配布しています。
 
+---
+
+## 🔒 License / ライセンス
+
+**Copyright (c) 2026 mtakahashi020-dev. All Rights Reserved.**
+
+本ソフトウェア（ScoreBeats Piano）のソースコードおよび独自デザインの無断複製・改変・再配布は禁止されています。個人的な練習・学習目的でのWebアプリの利用は無償で許可されています。詳細は [LICENSE](./LICENSE) をご確認ください。
+
+Unauthorized copying, modification, or redistribution of the source code and original assets of this software (ScoreBeats Piano) is prohibited. Free use of the web application for personal practice and learning is permitted. See [LICENSE](./LICENSE) for details.
