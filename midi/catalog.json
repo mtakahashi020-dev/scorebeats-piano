@@ -14,13 +14,13 @@
     },
     {
       "id": "bayer",
-      "name_ja": "📚 バイエル (第1～20番)",
-      "name_en": "📚 Beyer (Exercises 1–20)",
+      "name_ja": "📚 バイエル (第1～10番)",
+      "name_en": "📚 Beyer (Exercises 1–10)",
       "prefix": "bayer/bayer_",
       "pad": 3,
-      "count": 20,
+      "count": 10,
       "item_ja": "バイエル 第{n}番",
-      "item_en": "Beyer No.{n}",
+      "item_en": "Beyer No.{n}"
       "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
       "credit_en": "Data created by: Original (Composition: Public Domain)"
     },
@@ -48,22 +48,28 @@
         { "file": "burgmuller/burg_15.mid", "ja": "15. バラード", "en": "15. Ballade" },
         { "file": "burgmuller/burg_16.mid", "ja": "16. 小さな嘆き", "en": "16. Douce Plainte" },
         { "file": "burgmuller/burg_17.mid", "ja": "17. おしゃべり", "en": "17. Babillarde" },
-        {
-          "file": "burgmuller/burg_18.mid",
-          "ja": "18. 心配",
-          "en": "18. Inquiétude",
-          "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
-          "credit_en": "Data created by: Original (Composition: Public Domain)"
-        },
-        {
-          "file": "burgmuller/burg_19.mid",
-          "ja": "19. アヴェ・マリア",
-          "en": "19. Ave Maria",
-          "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
-          "credit_en": "Data created by: Original (Composition: Public Domain)"
-        },
+        { "file": "burgmuller/burg_18.mid", "ja": "18. 心配", "en": "18. Inquiétude" ,
+      "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
+      "credit_en": "Data created by: Original (Composition: Public Domain)"
+    },
+        { "file": "burgmuller/burg_19.mid", "ja": "19. アヴェ・マリア", "en": "19. Ave Maria" ,
+      "credit_ja": "データ制作: オリジナル制作 (楽曲: Public Domain)",
+      "credit_en": "Data created by: Original (Composition: Public Domain)"
+    },
         { "file": "burgmuller/burg_20.mid", "ja": "20. タランテラ", "en": "20. Tarentelle" }
       ]
+    },
+    {
+      "id": "czerny100",
+      "name_ja": "📚 ツェルニー 100番練習曲",
+      "name_en": "📚 Czerny Op.139 (100 Progressive Studies)",
+      "prefix": "czerny100/czerny100_",
+      "pad": 3,
+      "count": 28,
+      "item_ja": "ツェルニー100番 第{n}番",
+      "item_en": "Czerny Op.139 No.{n}"
+      "credit_ja": "出典: MuseScore / 制作: sambalian (https://ja.musescore.com) / ライセンス: Public Domain",
+      "credit_en": "Source: MuseScore / Arranged by: sambalian (https://musescore.com) / License: Public Domain"
     },
     {
       "id": "bach",
