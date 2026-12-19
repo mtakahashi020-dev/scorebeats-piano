@@ -1,21 +1,17 @@
-MIT License
+Copyright (c) 2026 mtakahashi020-dev. All Rights Reserved.
 
-Copyright (c) 2026 mtakahashi020-dev
+[日本語]
+本ソフトウェア（ScoreBeats Piano）のソースコード、デザイン、および独自データの著作権はすべて作者（mtakahashi020-dev）に帰属します。
+個人的な音楽学習や練習目的でのWebアプリケーションの利用（ブラウザ上での閲覧・演奏）は無償で許可されますが、作者の事前の書面による許可なく、本ソフトウェアの全部または一部を複製、改変、再配布、販売、または他のプロジェクトへ組み込んで公開することを禁じます。
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+※同梱されている一部のMIDIデータおよび楽曲データについては、アプリ内のクレジット表記およびデータ定義ファイルに記載された元のライセンス（CC BY-SA 4.0 / CC BY-SA 3.0 / Public Domain 等）がそれぞれ適用されます。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+本ソフトウェアは「現状のまま」提供され、明示または黙示を問わず、いかなる保証も行いません。本ソフトウェアの使用または使用不能から生じるいかなる損害についても、作者は一切の責任を負いません。
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+[English]
+All rights to the source code, design, and original assets of this software (ScoreBeats Piano) are reserved by the author (mtakahashi020-dev).
+Free use of the web application via a web browser for personal music learning and practice is permitted. However, copying, modifying, redistributing, selling, or incorporating all or part of this software into other projects without prior written permission from the author is strictly prohibited.
+
+* Note: Certain bundled MIDI and musical score data remain subject to their respective original licenses (such as CC BY-SA 4.0, CC BY-SA 3.0, or Public Domain) as specified in the application's credit notices and data configuration files.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
