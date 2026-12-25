@@ -3237,20 +3237,41 @@
     async function loadLibrarySongByKey(libKey) {
       const isEn = currentLang === 'en';
       const item = libraryCatalogItems.find(x => x.key === libKey);
-      if (!item) return;
-
+      if (!item) return;      
       try {
-        const res = await fetch('./midi/' + item.file);
-        if (!res.ok) {
+        // 指定ファイル（基本.mid）が無ければ、同名の .mxl → .xml を自動で探す
+        const basePath = item.file.replace(/\.(mid|midi|mxl|xml|musicxml)$/i, '');
+        const candidates = Array.from(new Set([
+          item.file,
+          `${basePath}.mid`,
+          `${basePath}.mxl`,
+          `${basePath}.xml`
+        ]));
+
+        let res = null;
+        let resolvedFile = item.file;
+        for (const cand of candidates) {
+          const r = await fetch('./midi/' + cand);
+          if (r.ok) {
+            res = r;
+            resolvedFile = cand;
+            break;
+          }
+        }
+
+        if (!res) {
           alert(isEn
-            ? `MIDI file not uploaded yet:\nmidi/${item.file}\n\nPlease upload this file to your repository!`
-            : `この曲のMIDIファイルはまだアップロードされていません：\nmidi/${item.file}\n\nリポジトリの該当フォルダにMIDIを配置すると再生できるようになります！`
+            ? `Score file not uploaded yet:\nmidi/${basePath}.mid (or .mxl / .xml)\n\nPlease upload this file to your repository!`
+            : `この曲の楽譜ファイルはまだアップロードされていません：\nmidi/${basePath}.mid（または .mxl / .xml）\n\nリポジトリの該当フォルダにファイルを配置すると再生できるようになります！`
           );
           return;
         }
         const buf = await res.arrayBuffer();
         const displayName = isEn ? item.en : item.ja;
-        await loadMidiBuffer(displayName, buf, false);
+        // 拡張子判別のため、実際に見つかったファイル名(resolvedFile)の拡張子を付けて渡す
+        const actualExt = resolvedFile.split('.').pop();
+        const nameWithExt = displayName.endsWith('.' + actualExt) ? displayName : `${displayName}.${actualExt}`;
+        await loadMidiBuffer(nameWithExt, buf, false);
         saveAllPreferences({ lastSong: libKey });
 
         // クレジット表記を画面上部に自動表示
