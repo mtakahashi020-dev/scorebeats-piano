@@ -1,0 +1,19 @@
+{
+  "name": "ScoreBeats Piano - 五線譜ピアノ音ゲー＆練習スタジオ",
+  "short_name": "ScoreBeats",
+  "description": "完全初心者から音大受験生・プロまで対応した高機能ピアノ練習・精密解析Webアプリ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#181825",
+  "theme_color": "#181825",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='108' fill='%23181825'/%3E%3Crect x='36' y='36' width='440' height='440' rx='84' fill='none' stroke='%23ffbe0b' stroke-width='16'/%3E%3Ctext x='256' y='315' font-size='250' text-anchor='middle'%3E%F0%9F%8E%B9%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
